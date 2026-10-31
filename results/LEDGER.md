@@ -35,7 +35,7 @@ file listed here.  Do not invent figures.
 ## Phase 01 — Corpus & Ground-Truth Generator
 
 **Date**: 2026-10-31
-**Commit**: pending
+**Phase commit**: `4859df8` (`phase01: corpus`)
 
 ### Saved files
 
