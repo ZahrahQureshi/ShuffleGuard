@@ -19,7 +19,8 @@ public class Phase01Corpus {
     private static final int GOAL = 2000;
     private record Pair(String id, int label, String modality, String recipe, String params,
                         long seed, String srcId, String copyId, int sourceLength, int copyLength,
-                        String permutation, String alignment, List<String> sourceTokens, List<String> copyTokens) {}
+                        String permutation, String alignment, List<String> sourceTokens, List<String> copyTokens,
+                        int negativeLongestSpan) {}
 
     public static void main(String[] args) throws Exception {
         Files.createDirectories(OUT);
@@ -62,15 +63,16 @@ public class Phase01Corpus {
             InjectedPair injected = injector.inject(source, RecipeParams.forRecipe(recipe), new Random(pairSeed), pairSeed);
             pairs.add(new Pair(modality + "_pos_" + count, 1, modality, recipe.name(),
                     paramText(RecipeParams.forRecipe(recipe)), pairSeed, source.id(), injected.copy().id(), source.size(), injected.copy().size(),
-                    Arrays.toString(injected.permutation()), injected.tokenBlockAlignment().toString(), source.tokens(), injected.copy().tokens()));
+                    Arrays.toString(injected.permutation()), injected.tokenBlockAlignment().toString(), source.tokens(), injected.copy().tokens(), -1));
             count++;
         }
         int negatives = 0;
         for (Document query : split.negQuery) {
             for (Document indexed : split.indexDocs) {
-                if (query.id().equals(indexed.id()) || longestCommonSubstring(query.tokens(), indexed.tokens()) > 8) continue;
+                int commonSpan = longestCommonSubstring(query.tokens(), indexed.tokens());
+                if (query.id().equals(indexed.id()) || commonSpan > 8) continue;
                 pairs.add(new Pair(modality + "_neg_" + negatives, 0, modality, "NEGATIVE", "{}", seed + negatives,
-                        indexed.id(), query.id(), indexed.size(), query.size(), "[]", "[]", indexed.tokens(), query.tokens()));
+                        indexed.id(), query.id(), indexed.size(), query.size(), "[]", "[]", indexed.tokens(), query.tokens(), commonSpan));
                 negatives++;
             }
         }
@@ -94,32 +96,56 @@ public class Phase01Corpus {
     }
     private static void writeManifest(List<Pair> pairs) throws IOException {
         try (BufferedWriter w=Files.newBufferedWriter(OUT.resolve("benchmark_manifest.csv"), StandardCharsets.UTF_8)) {
-            w.write("pair_id,label,modality,recipe,params,seed,src_doc_id,copy_doc_id,source_tokens,copy_tokens,true_permutation,token_source_block_alignment\n");
-            for (Pair p:pairs) w.write(String.join(",",p.id(),String.valueOf(p.label()),p.modality(),p.recipe(),"\""+p.params()+"\"",String.valueOf(p.seed()),csv(p.srcId()),csv(p.copyId()),String.valueOf(p.sourceLength()),String.valueOf(p.copyLength()),csv(p.permutation()),csv(p.alignment()))+"\n");
+            w.write("pair_id,label,modality,recipe,params,seed,src_doc_id,copy_doc_id,source_tokens,copy_tokens,true_permutation,token_source_block_alignment,negative_longest_common_span\n");
+            for (Pair p:pairs) w.write(String.join(",",p.id(),String.valueOf(p.label()),p.modality(),p.recipe(),"\""+p.params()+"\"",String.valueOf(p.seed()),csv(p.srcId()),csv(p.copyId()),String.valueOf(p.sourceLength()),String.valueOf(p.copyLength()),csv(p.permutation()),csv(p.alignment()),String.valueOf(p.negativeLongestSpan()))+"\n");
         }
     }
     private static String csv(String s) { return "\""+s.replace("\"","\"\"")+"\""; }
     private static void writePairs(List<Pair> pairs) throws IOException {
         try (BufferedWriter w=Files.newBufferedWriter(OUT.resolve("pairs.jsonl"), StandardCharsets.UTF_8)) {
-            for (Pair p : pairs) w.write("{\"pair_id\":"+json(p.id())+",\"label\":"+p.label()+",\"modality\":"+json(p.modality())+",\"recipe\":"+json(p.recipe())+",\"seed\":"+p.seed()+",\"source_tokens\":"+jsonArray(p.sourceTokens())+",\"copy_tokens\":"+jsonArray(p.copyTokens())+",\"true_permutation\":"+p.permutation()+",\"token_source_block_alignment\":"+p.alignment()+"}\n");
+            for (Pair p : pairs) w.write("{\"pair_id\":"+json(p.id())+",\"label\":"+p.label()+",\"modality\":"+json(p.modality())+",\"recipe\":"+json(p.recipe())+",\"seed\":"+p.seed()+",\"source_tokens\":"+jsonArray(p.sourceTokens())+",\"copy_tokens\":"+jsonArray(p.copyTokens())+",\"true_permutation\":"+p.permutation()+",\"token_source_block_alignment\":"+p.alignment()+",\"negative_longest_common_span\":"+p.negativeLongestSpan()+"}\n");
         }
     }
     private static String jsonArray(List<String> xs) { StringJoiner j=new StringJoiner(",","[","]");for(String x:xs)j.add(json(x));return j.toString(); }
     private static String json(String s) { return "\""+s.replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n").replace("\r","\\r")+"\""; }
     private static void writeSampleAudit(List<Pair> pairs) throws IOException {
-        StringBuilder report=new StringBuilder("# Phase 1 sample audit\n\nFor each recipe, inspected the first 20 positive generated pairs (or all available if fewer). Alignment validity checks that each copy token has exactly one annotation and each annotation is either junk (-1) or a valid source block. The first eight source and copy tokens are shown as a compact diff sample.\n\n");
+        StringBuilder report=new StringBuilder("# Phase 1 verification audit\n\nFor each recipe, the first 20 positive pairs were replayed from their saved source tokens and seed. The saved copy tokens, block permutation, and token-to-source-block alignment were compared with the replay. Excerpts show source tokens, copied tokens, and each copied token's source block (`-1` means inserted junk).\n\n");
+        int failures=0;
+        report.append("## Positive counts by recipe\n\n| Recipe | Code | Text | Total |\n|---|---:|---:|---:|\n");
+        for (String recipe : List.of("SHUFFLE_ONLY","RENAME_ONLY","JUNK_ONLY","EASY","MEDIUM","HARD")) {
+            long codeCount=pairs.stream().filter(p->p.label()==1&&p.recipe().equals(recipe)&&p.modality().equals("code")).count();
+            long textCount=pairs.stream().filter(p->p.label()==1&&p.recipe().equals(recipe)&&p.modality().equals("text")).count();
+            report.append("| ").append(recipe).append(" | ").append(codeCount).append(" | ").append(textCount).append(" | ").append(codeCount+textCount).append(" |\n");
+        }
+        report.append("\n## Seeded replay sample\n\n");
         boolean all=true;
         for (String recipe : List.of("SHUFFLE_ONLY","RENAME_ONLY","JUNK_ONLY","EASY","MEDIUM","HARD")) {
             List<Pair> sample=pairs.stream().filter(p->p.label()==1&&p.recipe().equals(recipe)).limit(20).toList();
-            boolean ok=true; report.append("## ").append(recipe).append(" (n=").append(sample.size()).append(")\n\n");
+            boolean ok=true; report.append("### ").append(recipe).append(" (sample n=").append(sample.size()).append(")\n\n");
             for(Pair p:sample){
                 List<Integer> align=parseInts(p.alignment()); int blocks=p.permutation().equals("[]")?0:parseInts(p.permutation()).size();
-                if(align.size()!=p.copyTokens().size()||align.stream().anyMatch(x->x < -1 || x >= blocks))ok=false;
-                report.append("- `").append(p.id()).append("`: alignment ").append(align.size()==p.copyTokens().size()?"PASS":"FAIL").append("; source: `").append(String.join(" ",p.sourceTokens().stream().limit(8).toList())).append("`; copy: `").append(String.join(" ",p.copyTokens().stream().limit(8).toList())).append("`\n");
+                List<Integer> permutation=parseInts(p.permutation());
+                Set<Integer> unique=new HashSet<>(permutation);
+                Tokenizer tokenizer=p.modality().equals("code")?new CodeTokenizer():new TextTokenizer();
+                InjectedPair replay=new PlagiarismInjector(tokenizer).inject(new Document(p.srcId(),"audit",p.sourceTokens()),RecipeParams.forRecipe(Recipe.valueOf(recipe)),new Random(p.seed()),p.seed());
+                boolean valid=align.size()==p.copyTokens().size()&&align.stream().allMatch(x->x>=-1&&x<blocks)
+                        &&unique.size()==permutation.size()&&unique.stream().allMatch(x->x>=0&&x<blocks)
+                        &&replay.copy().tokens().equals(p.copyTokens())
+                        &&Arrays.equals(replay.permutation(),permutation.stream().mapToInt(Integer::intValue).toArray())
+                        &&replay.tokenBlockAlignment().equals(align);
+                if(!valid){ok=false;failures++;}
+                report.append("#### `").append(p.id()).append("` — ").append(valid?"PASS":"FAIL").append("\n\n| Source excerpt | Copy excerpt / source-block IDs |\n|---|---|\n| `")
+                        .append(String.join(" ",p.sourceTokens().stream().limit(24).toList())).append("` | `")
+                        .append(String.join(" ",p.copyTokens().stream().limit(24).toList())).append("` / `")
+                        .append(align.stream().limit(24).toList()).append("` |\n\n");
             }
-            report.append("\nAlignment check: **").append(ok?"PASS":"FAIL").append("**\n\n"); all &= ok && sample.size()==20;
+            report.append("Replay and alignment checks: **").append(ok&&sample.size()==20?"PASS":"FAIL").append("**\n\n"); all &= ok && sample.size()==20;
         }
-        report.append("Overall sampled alignment checks: **").append(all?"PASS":"FAIL").append("**. This audit validates annotation shape/range and displays token-level diffs; it is not a semantic plagiarism review.\n");
+        long negCount=pairs.stream().filter(p->p.label()==0).count();
+        int maxSpan=pairs.stream().filter(p->p.label()==0).mapToInt(Pair::negativeLongestSpan).max().orElse(0);
+        boolean negativesPass=pairs.stream().filter(p->p.label()==0).allMatch(p->p.negativeLongestSpan()>=0&&p.negativeLongestSpan()<=8);
+        report.append("## Negative span check\n\nUnique negative pairs checked: ").append(negCount).append("; observed maximum longest common contiguous token span: ").append(maxSpan).append("; stated bound: 8. **").append(negativesPass?"PASS":"FAIL").append("**\n\n");
+        report.append("Failures across sampled positive replays/alignment checks: ").append(failures).append(". Overall: **").append(all&&negativesPass&&failures==0?"PASS":"FAIL").append("**. The paired excerpts and block-ID traces provide a visual spot-check; the seeded replay and exact metadata comparisons are the primary alignment validation.\n");
         Files.writeString(OUT.resolve("sample_audit.md"),report.toString());
     }
     private static List<Integer> parseInts(String raw) { String s=raw.replace("[","").replace("]","").trim(); if(s.isEmpty())return List.of(); return Arrays.stream(s.split(",\\s*")).map(Integer::parseInt).toList(); }
@@ -128,7 +154,10 @@ public class Phase01Corpus {
             w.write("{\n  \"git_hash\": \""+hash+"\",\n  \"pair_count\": "+pairs.size()+",\n  \"modalities\": {\n");
             int mi=0; for (String mod:List.of("code","text")) { List<Integer> ls=lengths.getOrDefault(mod,List.of()); long pos=pairs.stream().filter(p->p.modality().equals(mod)&&p.label()==1).count(); long neg=pairs.stream().filter(p->p.modality().equals(mod)&&p.label()==0).count();
                 w.write("    \""+mod+"\": {\"documents\":"+counts.getOrDefault(mod,0)+",\"index\":"+counts.getOrDefault(mod+"_index",0)+",\"positive_sources\":"+counts.getOrDefault(mod+"_positive_source",0)+",\"negative_queries\":"+counts.getOrDefault(mod+"_negative_query",0)+",\"positives\":"+pos+",\"negatives\":"+neg+",\"no_leakage\":"+(counts.getOrDefault(mod+"_no_leakage",0)==1)+",\"length_min\":"+(ls.isEmpty()?0:Collections.min(ls))+",\"length_median\":"+(ls.isEmpty()?0:median(ls))+",\"length_max\":"+(ls.isEmpty()?0:Collections.max(ls))+"}"+(++mi<2?",":"")+"\n"); }
-            w.write("  },\n  \"negative_max_common_contiguous_tokens\": 8,\n  \"negative_check\": \"pairs with a longer common contiguous token span were excluded\"\n}\n");
+            long negCount=pairs.stream().filter(p->p.label()==0).count(); int maxCommon=pairs.stream().filter(p->p.label()==0).mapToInt(Pair::negativeLongestSpan).max().orElse(0);
+            w.write("  },\n  \"positive_counts_by_recipe\": {");
+            int ri=0; for(String recipe:List.of("SHUFFLE_ONLY","RENAME_ONLY","JUNK_ONLY","EASY","MEDIUM","HARD")){long count=pairs.stream().filter(p->p.label()==1&&p.recipe().equals(recipe)).count();w.write("\n    \""+recipe+"\": "+count+(++ri<6?",":""));}
+            w.write("\n  },\n  \"negative_pairs_checked\": "+negCount+",\n  \"negative_max_common_contiguous_tokens_bound\": 8,\n  \"negative_max_common_contiguous_tokens_observed\": "+maxCommon+",\n  \"negative_check\": \"every saved negative's longest common contiguous token span was computed before inclusion\"\n}\n");
         }
     }
     private static int median(List<Integer> xs) { List<Integer> s=new ArrayList<>(xs); Collections.sort(s); return s.get(s.size()/2); }
