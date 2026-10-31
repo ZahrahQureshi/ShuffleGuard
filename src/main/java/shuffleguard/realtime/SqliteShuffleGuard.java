@@ -32,6 +32,7 @@ public final class SqliteShuffleGuard implements AutoCloseable {
                            List<Block> blocks, Map<Integer, Set<Long>> fingerprints) { }
     private record Saved(String id,String source,String mode,List<String> tokens) { }
     public record Match(String docId, int sharedFingerprints, double score) { }
+    public record StoredDocument(String id,String source,String mode) { }
     public record Timings(long l1Nanos, long l2l3Nanos, int candidates) { }
     public record ScanResult(long elapsedNanos,int documentsScored,long lcsChecksum) { }
     public record CheckResult(List<Match> matches, Timings timings) {
@@ -56,6 +57,12 @@ public final class SqliteShuffleGuard implements AutoCloseable {
         lock.readLock().lock();
         try { return documents.size(); }
         finally { lock.readLock().unlock(); }
+    }
+
+    public List<StoredDocument> storedDocuments(){
+        lock.readLock().lock();
+        try{return documents.values().stream().map(d->new StoredDocument(d.id(),d.source(),d.mode())).toList();}
+        finally{lock.readLock().unlock();}
     }
 
     public void ingest(String id, String source, String mode, String raw) throws SQLException, IOException {
@@ -177,7 +184,11 @@ public final class SqliteShuffleGuard implements AutoCloseable {
                 }
             }
             List<Candidate> candidates=new ArrayList<>();
-            for(var entry:shared.entrySet())if(entry.getValue()>=1)candidates.add(new Candidate(entry.getKey(),entry.getValue()));
+            for(var entry:shared.entrySet()){
+                Indexed indexed=documents.get(entry.getKey());
+                if(indexed!=null&&indexed.mode().equals(normalizedMode)&&entry.getValue()>=1)
+                    candidates.add(new Candidate(entry.getKey(),entry.getValue()));
+            }
             candidates.sort(Comparator.comparingInt(Candidate::sharedFingerprints).reversed().thenComparing(Candidate::docId));
             if(candidates.size()>topC)candidates=new ArrayList<>(candidates.subList(0,topC));
             long l1Nanos=System.nanoTime()-start;

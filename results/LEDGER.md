@@ -300,3 +300,34 @@ file listed here.  Do not invent figures.
 - The run used Windows 11 amd64, Java 17.0.20.1, 18 available processors, and a 3968 MiB maximum JVM heap. Physical RAM was unavailable from the environment report.
 - Each measured query was an exact planted document and returned one candidate. These latency results do not estimate real-world candidate fanout. The 100k size is the largest completed run, not a universal hardware limit.
 - The Java-only project instruction takes precedence over Phase 9's older Python API request; no Python API was added.
+
+## Phase 09b — Swing Demo Window
+
+**Date**: 2026-10-31
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/ShuffleGuardApp.java` | Two-tab Swing app: multi-file pair comparison, persistent SQLite file list/add/remove/check, exact normalized LCS token highlights, and shuffle report detail view |
+| `src/main/java/shuffleguard/CompareFilesService.java` | Reuses the existing Plain LCS, MOSS-style, CDC, greedy matching, and L3 scorer; maps normalized token alignments back to raw source offsets |
+| `src/main/java/shuffleguard/realtime/SqliteShuffleGuard.java` | Added read-only database file listing used by the UI |
+| `src/main/java/shuffleguard/Main.java` | `--demo` launches the new app |
+| `run-demo.bat` | Windows launcher using the committed Maven Wrapper |
+| `sample_data/` | Project Gutenberg text plus OpenJDK 17 Writer/FilterWriter source and hand-derived reordered/renamed examples; origins are documented in `sample_data/README.md` |
+| `src/test/java/shuffleguard/CompareFilesServiceTest.java` | Real sample scoring, offset, reorder-report, and persistent-check consistency tests |
+| `src/main/java/shuffleguard/experiments/Phase09bDemoRun.java` | Reproducible invocation of the production file and SQLite check services on checked-in samples |
+| `results/phase09b_demo/real_output.txt` | Captured real pair scores, permutations, match counts, and measured check times |
+| `results/phase09b_demo/run_metadata.properties` | UTC run timestamp, Git HEAD and dirty state, hash settings, and sample paths |
+| `results/phase09b_demo/demo.sqlite` | SQLite database created from the two real source files during the sample check run |
+
+### One-line findings
+
+- `mvnw.cmd test` passed all 74 tests. A regression test verifies that Compare Files and the persistent Check engine use matching seeded hash parameters and return the same directed score for the same text pair.
+- The Windows Swing window launched and both tabs were exercised with real files. In the first, pre-fix window, Compare Files showed Alice scores of 81.0%, 94.5%, and 83.5% with the reordered file first. That output used the old hash seed and is stale; the reversed comparison is also affected by the asymmetric source-coverage score. The final production service run with the source file first reports 75.2% ShuffleGuard, as saved in `real_output.txt`.
+- The Check tab ingested real `Writer.java`, checked `Writer_reordered_renamed.java`, showed 93.3%, and displayed `Checked against 1 files in 0.05 s`. Double-click opened exact normalized-token spans. Its first-window shuffle report showed tau/crossings 12 because that window had the pre-fix comparer class. The final rebuilt service run reports tau/crossings 4 for Compare Files and check score 93.3%; its measured check time was 0.02 s (database contained two documents, one comparable code file).
+- The captured production-service sample run records the Alice text pair at 75.2% and Writer code pair at 93.3%. Writer's reported block permutation has Kendall-tau 4 and crossings 4. Exact observed measurements are in `real_output.txt`.
+- A detected development issue was fixed before completion: Compare Files initially used a different random hash seed from SQLite, causing a 92.2% compare score versus 75.2% Check score on the same Alice pair. The paths now share seed 9009, with a test enforcing equal scores.
+- Mixed text/code indexes now filter candidates to the query's modality before applying L1 top-C. The real run indexed two documents and correctly reported one comparable file for each query; a regression test checks that the cross-modality document is not returned.
+- The shuffle report describes the permutation among blocks actually matched by this greedy L2/L3 pipeline; it is not a source-language method-order parser. For the checked Writer pair, the file really does move `write(int)` after `append(char)` and rename parameters, while the comparison view reports the matched-block permutation it recovers.
+- The demo uses the existing text/code normalization settings, so highlights mark normalized-token alignment spans in raw files; identifiers may be normalized into the same placeholder class. It reports current engine scores/timings rather than mock values. The non-fatal SQLite SLF4J binding notice appears on launch/test and logging falls back to no-op.

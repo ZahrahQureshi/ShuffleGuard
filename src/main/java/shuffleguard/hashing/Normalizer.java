@@ -4,13 +4,61 @@ import shuffleguard.core.Tokenizer;
 import java.util.*;
 
 public class Normalizer {
+    public record TokenSpan(String token,int start,int end) { }
     private static final Set<String> KEYWORDS=Set.of("abstract","assert","boolean","break","byte","case","catch","char","class","const","continue","default","do","double","else","enum","extends","final","finally","float","for","goto","if","implements","import","instanceof","int","interface","long","native","new","package","private","protected","public","return","short","static","strictfp","super","switch","synchronized","this","throw","throws","transient","try","void","volatile","while","true","false","null","var","record","sealed","permits","yield","module","open","opens","exports","requires","transitive","to","uses","provides","with");
     private static final Set<String> STOPWORDS=Set.of("a","an","and","are","as","at","be","by","for","from","in","is","it","of","on","or","that","the","this","to","was","were","with");
     private static final String[] OPERATORS={">>>=","<<=",">>=","...","::","->","==","!=","<=",">=","&&","||","++","--","+=","-=","*=","/=","%=","<<",">>>",">>","&=","|=","^="};
 
     public List<String> normalize(String input,Tokenizer.Mode mode,NormalizationOptions options){
         if(input==null||input.isEmpty())return List.of();
-        return mode==Tokenizer.Mode.CODE?normalizeCode(input,options):normalizeText(input,options);
+        return normalizeWithOffsets(input,mode,options).stream().map(TokenSpan::token).toList();
+    }
+
+    public List<TokenSpan> normalizeWithOffsets(String input,Tokenizer.Mode mode,NormalizationOptions options){
+        if(input==null||input.isEmpty())return List.of();
+        return mode==Tokenizer.Mode.CODE?normalizeCodeWithOffsets(input,options):normalizeTextWithOffsets(input,options);
+    }
+
+    private List<TokenSpan> normalizeTextWithOffsets(String input,NormalizationOptions options){
+        List<TokenSpan> out=new ArrayList<>();java.util.regex.Matcher words=java.util.regex.Pattern.compile("\\S+").matcher(input);
+        while(words.find()){
+            String token=words.group();String value=options.lowercaseText()?token.toLowerCase(Locale.ROOT):token;
+            if(options.stripPunctuation())value=stripPunctuation(value);
+            if(!value.isEmpty()&&!(options.removeStopwords()&&STOPWORDS.contains(value)))out.add(new TokenSpan(value,words.start(),words.end()));
+        }
+        return List.copyOf(out);
+    }
+
+    private List<TokenSpan> normalizeCodeWithOffsets(String source,NormalizationOptions options){
+        List<TokenSpan> out=new ArrayList<>();int i=0,n=source.length();
+        while(i<n){
+            int start=i;char c=source.charAt(i);
+            if(Character.isWhitespace(c)){if(!options.stripCommentsWhitespace())out.add(new TokenSpan("WS",i,i+1));i++;continue;}
+            if(c=='/'&&i+1<n&&source.charAt(i+1)=='/'){
+                i+=2;while(i<n&&source.charAt(i)!='\n')i++;
+                if(!options.stripCommentsWhitespace())out.add(new TokenSpan("COMMENT:"+source.substring(start,i),start,i));continue;
+            }
+            if(c=='/'&&i+1<n&&source.charAt(i+1)=='*'){
+                i+=2;while(i+1<n&&!(source.charAt(i)=='*'&&source.charAt(i+1)=='/'))i++;if(i+1<n)i+=2;
+                if(!options.stripCommentsWhitespace())out.add(new TokenSpan("COMMENT:"+source.substring(start,i),start,i));continue;
+            }
+            String value;
+            if(Character.isJavaIdentifierStart(c)){
+                i++;while(i<n&&Character.isJavaIdentifierPart(source.charAt(i)))i++;
+                String id=source.substring(start,i);value=KEYWORDS.contains(id)?id:options.mapIdentifiers()?"ID":id;
+            }else if(Character.isDigit(c)){
+                i++;while(i<n&&(Character.isLetterOrDigit(source.charAt(i))||source.charAt(i)=='.'||source.charAt(i)=='_'))i++;
+                value=options.collapseLiterals()?"NUM":"NUM:"+source.substring(start,i);
+            }else if(c=='"'||c=='\''){
+                char quote=c;i++;while(i<n){char next=source.charAt(i++);if(next=='\\'&&i<n){i++;continue;}if(next==quote)break;}
+                value=options.collapseLiterals()?"STR":"STR:"+source.substring(start,i);
+            }else{
+                String operator=null;for(String candidate:OPERATORS)if(source.startsWith(candidate,i)){operator=candidate;break;}
+                if(operator!=null){value=operator;i+=operator.length();}else{value=String.valueOf(c);i++;}
+            }
+            out.add(new TokenSpan(value,start,i));
+        }
+        return List.copyOf(out);
     }
 
     public List<String> normalizeTokens(List<String> input,Tokenizer.Mode mode,NormalizationOptions options){

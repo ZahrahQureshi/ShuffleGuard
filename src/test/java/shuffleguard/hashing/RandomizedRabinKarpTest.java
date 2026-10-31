@@ -35,6 +35,14 @@ class RandomizedRabinKarpTest {
         assertEquals(2,encoder.size());
     }
 
+    @Test void normalizationOffsetsRecoverTheSameTokensAsThePipeline(){
+        Normalizer normalizer=new Normalizer();String code="int renamedValue = 42; // note\nreturn renamedValue;";
+        List<Normalizer.TokenSpan> spans=normalizer.normalizeWithOffsets(code,Tokenizer.Mode.CODE,NormalizationOptions.standard());
+        assertEquals(normalizer.normalize(code,Tokenizer.Mode.CODE,NormalizationOptions.standard()),spans.stream().map(Normalizer.TokenSpan::token).toList());
+        assertTrue(spans.stream().allMatch(span->span.start()>=0&&span.end()>span.start()&&span.end()<=code.length()));
+        assertTrue(spans.stream().anyMatch(span->code.substring(span.start(),span.end()).equals("renamedValue")));
+    }
+
     @Test void codeNormalizationPreservesKeywordsAndOperatorsAndCanKeepComments(){
         Normalizer n=new Normalizer();
         List<String> normalized=n.normalize("class Box { int count=1; // c\n count += 2; }",Tokenizer.Mode.CODE,NormalizationOptions.standard());

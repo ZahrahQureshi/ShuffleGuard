@@ -11,7 +11,7 @@ import java.util.Map;
 public class Main {
     public static void main(String[] args) {
         if (args.length == 0 || args[0].equals("--demo")) {
-            DemoWindow.open();
+            ShuffleGuardApp.open();
             return;
         }
         if (args[0].equals("--help")) {
