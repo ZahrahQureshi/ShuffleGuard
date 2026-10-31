@@ -417,3 +417,16 @@ file listed here.  Do not invent figures.
 - The Java paper-assets generator ran twice on unchanged inputs and produced byte-identical output files. This Windows environment has no GNU Make or LaTeX executable, so `make paper-assets` and PDF compilation could not be invoked here; the exact Maven/Java asset-generator command succeeded.
 - The captured CLI demo ingested `sample_data/java/Writer.java`, checked `Writer_methods_reversed.java`, and returned a real score of 0.709199 with one candidate. Its captured call measured L1 11.594 ms and L2+L3 37.998 ms; timings vary across runs. A non-fatal SLF4J no-binding notice appeared.
 - `results/phase12_submission/asset_reproducibility.txt` records a fresh Git archive of the committed Phase 12 source tree: all 19 generated metrics/table/figure files matched byte-for-byte after regeneration. GNU Make and pdflatex/xelatex were unavailable; the exact Makefile Maven/Java recipe succeeded from the clean archive, but LaTeX-to-PDF compilation remains unverified. The SHA-256 manifest hashes canonical Git-archive bytes (excluding itself) and was verified from that archive.
+
+### Additional saved artifacts verified in final file audit
+
+| File | Description |
+|------|-------------|
+| `results/phase09b_demo/check_40_code_docs.txt` | Real 40-document check output and measured query time |
+| `results/phase09b_demo/demo_40_code.sqlite` | Persistent index for the 40-document demo run |
+| `results/phase11_eval/error_analysis.md` | Error counts and recipe-based diagnostic categories |
+| `results/phase11_eval/run_metadata.json` | Phase 11 seeds, parameters, split and run metadata |
+| `results/phase11_eval/sensitivity_raw_scores.csv` | Per-pair sensitivity scores for all settings and seeds |
+| `results/phase12_submission/asset_reproducibility.txt` | Clean archive regeneration and portable checksum verification record |
+| `scripts/run-phase.ps1` | Maps Makefile phase numbers to the correct Java phase runner; Phase 08 runs proof tests, 09b runs its demo workflow, and 12 builds paper assets |
+| `results/LEDGER.md` | This phase-by-phase artifact index |

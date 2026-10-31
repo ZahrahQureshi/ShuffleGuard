@@ -7,9 +7,9 @@
 test:
 	mvnw.cmd test
 
-# Usage: make phase N=01
+# Usage: make phase N=01 (also 08 proof tests, 09b demo runner, and 12 paper assets)
 phase:
-	mvnw.cmd compile exec:java -Dexec.mainClass="shuffleguard.experiments.Phase$(N)" -Dexec.classpathScope=runtime
+	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-phase.ps1 -N "$(N)"
 
 env-report:
 	mvnw.cmd compile exec:java -Dexec.mainClass="shuffleguard.experiments.EnvReport" -Dexec.classpathScope=runtime
