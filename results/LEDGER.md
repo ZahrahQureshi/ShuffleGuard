@@ -121,3 +121,30 @@ file listed here.  Do not invent figures.
 - Direct recomputation matched rolling updates on 10,000 seeded random windows; renamed identifiers normalized to identical token sequences and hashes.
 - Normalization ablations were measured on controlled code and text pairs; effects are recorded in `normalization_ablation.csv`.
 - `mvnw.cmd test` passed; the collision experiment uses distinct synthetic k-grams, three moduli, three k values, three corpus sizes, and fixed seeded base samples.
+
+## Phase 04 — Level 1 Document Fingerprints & Candidate Filter
+
+**Date**: 2026-10-31
+**Commit**: pending
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/l1/Winnower.java` | Rightmost-minimum winnowing over Phase 3 rolling hashes |
+| `src/main/java/shuffleguard/l1/InvertedFingerprintIndex.java` | Compact fingerprint postings with document ordinals and counts |
+| `src/main/java/shuffleguard/l1/Candidate.java` | Ranked candidate and shared-fingerprint count |
+| `src/main/java/shuffleguard/experiments/Phase04L1.java` | Index-only parameter selection, benchmark sweep, and artifact writer |
+| `src/test/java/shuffleguard/l1/WinnowerTest.java` | 5,000 planted-run property cases and index/tie checks |
+| `docs/proofs/winnowing_guarantee.md` | Shared-run guarantee, greedy choice, and rightmost tie rule |
+| `results/phase04_l1/sweep.csv` | Recall, candidate fraction, and index size across 96 settings |
+| `results/phase04_l1/recall_vs_candidates.png` | Candidate fraction vs positive filter recall |
+| `results/phase04_l1/chosen_params.json` | Index-only selected parameters and guarantee run length |
+| `results/phase04_l1/verification.md` | Property-test, held-out benchmark, and leakage/tuning checks |
+| `results/phase04_l1/run_metadata.json` | Phase 1 input, seed, code hash, and timestamp |
+
+### One-line findings
+
+- The 5,000 planted-run property cases produced no counterexample; all 2,678 benchmark positives with a normalized shared run meeting the selected 17-token guarantee retained their true source.
+- Chosen settings were selected from index documents only (`k=10`, `w=8`, `tau1=1`, `top-C=DB size`); benchmark recall was 0.884 for code and 0.500 for text, with mean candidate fractions 0.332 and 0.250 respectively. Positive pairs without a 17-token shared run are outside the guarantee.
+- `mvnw.cmd test` passed; index payload-size estimates exclude JVM map/list object overhead.
