@@ -338,3 +338,27 @@ file listed here.  Do not invent figures.
 - The production Compare Files service returned, in Plain LCS / fingerprint overlap / ShuffleGuard order: Alice fully reversed = 32.8% / 93.3% / 68.0%; Writer methods reversed = 62.8% / 93.7% / 70.9%. It reported Kendall tau/crossings 91 for Alice and 65 for Writer.
 - `Phase09bDemoRun` built a persistent index with 40 SHA-256-unique JDK 17 Java files and checked the reversed Writer sample. The measured Check call was 0.040 s wall time (L1 4.294 ms; L2+L3 34.678 ms; 21 candidates); building/ingesting the index took 0.429 s. This distinguishes the actual check latency from database setup time.
 - Saved the run output in `results/phase09b_demo/real_output.txt` and `check_40_code_docs.txt`; `run_metadata.properties` records both reversed samples and the 40-document run. The highest returned match was Writer.java at 70.9%, followed by four other Java files at 31.6–39.2%; those are real ranked scores, not known copied pairs.
+
+## Phase 10 — Adversary experiments
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/experiments/Phase10Adversary.java` | Seeded static operator combinations and fixed-query black-box score hill-climber using the actual Phase 2 baselines and Phase 7 pipeline scorer |
+| `src/test/java/shuffleguard/experiments/Phase10AdversaryTest.java` | Tests multiset token-change budget and source-token preservation calculations |
+| `results/phase10_adversary/baseline_detection.csv` | Untouched positive detection and negative false-positive rates at the fixed 0.5 threshold |
+| `results/phase10_adversary/static_attacks.csv` | Detector × recipe × modality results for static attack budget caps 10–80%, including applied budget and preservation |
+| `results/phase10_adversary/adaptive_attack_log.jsonl` | Every score query and accept/reject decision for primary and repeated-seed adaptive runs |
+| `results/phase10_adversary/evasion_curves.csv` | Measured rate, FPR, preservation, and applied budget by detector and budget |
+| `results/phase10_adversary/evasion_curves.png` | Static and adaptive detection-rate curves |
+| `results/phase10_adversary/min_budget_table.csv` | Minimum observed threshold crossing, initial misses, and comparison with the narrow Phase 8 run-hitting bound |
+| `results/phase10_adversary/weaknesses_found.md` | Protocol, measured findings, and methodological limits |
+| `results/phase10_adversary/run_metadata.json` | Seed, git head, threshold, floor, budget schedule, query count, sample sizes, and detector list |
+
+### One-line findings
+
+- `.\\mvnw.cmd test` passed all 76 tests. The experiment used 10 eligible positives (6 code, 4 text) and all 26 negatives. It excluded two positive recipe strata whose existing copies had under 20% exact source-token overlap, so the preservation floor held for every attacked positive; this is not a full Phase 1 benchmark evaluation.
+- At the unchanged 0.5 threshold, before attacks, the selected sample detected 4/10 positives for Plain LCS, 4/10 for MOSS, 5/10 for Greedy Tiling, 4/10 for Rabin–Karp set overlap, and 3/10 for the pipeline. At static 80% budget cap, detection was 0/10 for all five; mean applied change was 57.6% and mean source-token preservation was 57.8%. Static attacks used one shared candidate per pair/budget across detectors.
+- With 32 score queries per detector/pair (including the initial score), adaptive detection at 80% budget was 0/10 for all detectors. Mean applied budget ranged from 3.4% (pipeline) to 20.3% (Plain LCS), and mean source-token preservation ranged from 62.5% to 77.1%. The seed-138 repeat on one code pair reached below threshold for all detectors that were initially above threshold; that single repeated pair does not establish generality.
+- The Phase 8 statement only concerns edits needed to hit each disjoint 17-token run. It is not an end-to-end threshold guarantee; reorder operations do not meet its assumptions. No violation of the narrow theorem is inferred. Text evidence remains weak because Phase 1 has one source and one negative text document. Mutation-level token overlap is not proof of semantic preservation, and the code mutations may not compile.

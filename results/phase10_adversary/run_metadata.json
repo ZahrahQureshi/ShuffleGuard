@@ -1,0 +1,16 @@
+{
+  "timestamp_utc": "2026-10-31T17:51:25.981400600Z",
+  "git_head": "d4fcf89919f949caf687e38e4f6e9b80f4c6f74f",
+  "working_tree_dirty": true,
+  "seed_primary": 137,
+  "seed_repeat": 138,
+  "threshold": 0.5,
+  "preservation_floor": 0.2,
+  "budget_schedule": "10% to 80% by 10%; relative to submitted copy; static cap and adaptive max",
+  "adaptive_queries_per_detector_pair": 32,
+  "primary_query_count_includes_initial_score": true,
+  "positive_pairs": 10,
+  "negative_pairs": 26,
+  "detectors": ["plain_lcs","moss_winnowing","greedy_string_tiling","rk_kgram_set","pipeline_l3"],
+  "tokenizer": "Phase 1 token arrays; no rescoring or threshold tuning"
+}
