@@ -209,3 +209,34 @@ file listed here.  Do not invent figures.
 - Greedy was within 0.008655 mean edge weight of Hungarian overall; Hopcroft-Karp's mean gap was 0.061295 because it maximizes cardinality, not weight. Overall sampled AUCs were 0.801952 (greedy/HK) and 0.802143 (Hungarian).
 - The Phase 1 benchmark has only 26 negatives (one text); the seeded evaluation scored 227 pairs (201 positives and all 26 negatives), so text AUC is only a diagnostic. Runtime is a single descriptive run.
 - All 300 seeded tiny-graph checks passed: Hungarian equaled brute force, greedy met the half-optimum bound, and Hopcroft-Karp matched Hungarian cardinality on unweighted graphs. The known four-block permutation recovered Kendall tau 3.
+
+## Phase 07 — Level 3 Exact DP on Matched Pairs
+
+**Date**: 2026-10-31
+**Phase commit**: `a792afe` (`phase07: implement exact DP scoring`)
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/dp/LcsReference.java` | Full-table LCS reference with alignment recovery |
+| `src/main/java/shuffleguard/dp/HirschbergLcs.java` | Linear-workspace Hirschberg LCS alignment |
+| `src/main/java/shuffleguard/dp/SmithWaterman.java` | Local alignment with match/mismatch/gap scores and recovered region |
+| `src/main/java/shuffleguard/matching/Level3Scorer.java` | Exact matched-block LCS coverage plus fingerprint-only fallback |
+| `src/main/java/shuffleguard/experiments/Phase07Dp.java` | DP space/time sweep and full benchmark AUC/F1 comparison |
+| `src/test/java/shuffleguard/dp/LcsAlgorithmsTest.java` | 1,000 seeded reference/Hirschberg comparisons and alignment validity checks |
+| `src/test/java/shuffleguard/matching/Level3ScorerTest.java` | Matched-pair-only coverage and fingerprint fallback check |
+| `docs/proofs/hirschberg_lcs.md` | LCS recurrence, Hirschberg complexity, workspace scope, and local alignment recurrence |
+| `results/phase07_dp/space_time.csv` | Median runtime and exact DP payload by sequence length |
+| `results/phase07_dp/memory_vs_length.png` | Reference quadratic payload vs Hirschberg linear payload |
+| `results/phase07_dp/pipeline_vs_baselines.csv` | Full Phase 1 benchmark AUC and best-threshold precision/recall/F1 by recipe and modality |
+| `results/phase07_dp/roc_pipeline.png` | ROC curves for L3, fingerprint fallback, and Phase 2 baselines |
+| `results/phase07_dp/verification.md` | Correctness, memory scope, benchmark protocol, and shuffle comparison |
+| `results/phase07_dp/run_metadata.json` | Seed, L2/L3 settings, pair count, code revision, and timestamp |
+
+### One-line findings
+
+- Hirschberg matched the full-table LCS length and returned a valid common-subsequence alignment on all 1,000 seeded pairs. All 61 JUnit tests passed.
+- At input length 2,048, tracked DP payload was 16,793,604 bytes for the reference and 16,392 bytes for Hirschberg; these figures exclude array headers, JVM overhead, and alignment output. Runtime and memory rows are in `space_time.csv`.
+- On `SHUFFLE_ONLY`, pipeline L3 reached AUC 1.000000 and F1 1.000000, above plain LCS at AUC 0.812356 and F1 0.991098. Across all pairs, pipeline L3 AUC was 0.811923, compared with 0.662726 for plain LCS and 0.816760 for the fingerprint fallback.
+- The benchmark contains 4,000 positives but only 26 negatives (one text); best F1 thresholds are in-sample. The selected CDC max block size is 64 tokens, so no banded LCS variant was added.

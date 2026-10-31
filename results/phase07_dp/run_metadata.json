@@ -1,0 +1,10 @@
+{
+  "git_hash": "a792afe01149ce703b4b54ad610b0256aba9cc64",
+  "timestamp_utc": "2026-10-31T15:33:07.151150300Z",
+  "seed": 3141,
+  "phase1_pairs": 4026,
+  "l2_matcher": "greedy",
+  "tau2": 0.1,
+  "l3": "Hirschberg LCS on matched block pairs",
+  "banded_lcs": false
+}

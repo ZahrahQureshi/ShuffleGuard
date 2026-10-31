@@ -1,0 +1,15 @@
+algorithm,left_tokens,right_tokens,median_time_ns,peak_dp_payload_bytes,lcs_length,memory_scope
+lcs_reference,32,32,117700,4356,30,DP payload; output alignment and JVM headers excluded
+hirschberg,32,32,462500,264,30,DP payload; output alignment and JVM headers excluded
+lcs_reference,64,64,581300,16900,60,DP payload; output alignment and JVM headers excluded
+hirschberg,64,64,1598200,520,60,DP payload; output alignment and JVM headers excluded
+lcs_reference,128,128,2390000,66564,120,DP payload; output alignment and JVM headers excluded
+hirschberg,128,128,3482600,1032,120,DP payload; output alignment and JVM headers excluded
+lcs_reference,256,256,1984700,264196,240,DP payload; output alignment and JVM headers excluded
+hirschberg,256,256,5454300,2056,240,DP payload; output alignment and JVM headers excluded
+lcs_reference,512,512,5689900,1052676,481,DP payload; output alignment and JVM headers excluded
+hirschberg,512,512,5667600,4104,481,DP payload; output alignment and JVM headers excluded
+lcs_reference,1024,1024,6940200,4202500,963,DP payload; output alignment and JVM headers excluded
+hirschberg,1024,1024,15781400,8200,963,DP payload; output alignment and JVM headers excluded
+lcs_reference,2048,2048,25506400,16793604,1927,DP payload; output alignment and JVM headers excluded
+hirschberg,2048,2048,77339500,16392,1927,DP payload; output alignment and JVM headers excluded

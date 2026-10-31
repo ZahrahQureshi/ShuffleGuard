@@ -1,0 +1,7 @@
+# Phase 7 verification
+
+The full benchmark contains 4026 pairs (4000 positives and 26 negatives). L3 uses selected CDC parameters code m=3, q=64 and text m=5, q=32, with maximum blocks of 64 tokens. It sums exact Hirschberg LCS lengths for greedy-matched block pairs and divides by source length. The fingerprint-only Phase 6 coverage is retained as `fingerprint_fallback`. Smith-Waterman uses match +2, mismatch -1, gap -1; its local regions are returned for matched pairs while final coverage counts exact LCS tokens only. Baseline rows use the saved Phase 2 per-pair scores. Best F1 thresholds are in-sample.
+
+For `SHUFFLE_ONLY`, pipeline L3 beats plain LCS in F1: pipeline 1.000000 (AUC 1.000000) versus plain LCS 0.991098 (AUC 0.812356). Across all pairs, pipeline L3 AUC was 0.811923 versus plain LCS 0.662726; the fingerprint fallback AUC was 0.816760. See the CSV for every recipe, modality, and detector.
+
+`space_time.csv` measures DP payload cells/rows, not process RSS; Hirschberg's alignment output is excluded. At length 2048, reference workspace was 16793604 bytes and Hirschberg workspace was 16392 bytes. The reference stores the complete int table; Hirschberg holds two in-place score rows of length min(n,m)+1. The selected CDC maximum is 64 tokens, so a banded method was not added. The 1000-pair seeded test compares Hirschberg to the reference and validates increasing, equal-token alignment coordinates.
