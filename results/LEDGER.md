@@ -91,3 +91,33 @@ file listed here.  Do not invent figures.
 - `mvnw.cmd test` passed; the Phase 1 benchmark was scored in full by all detectors.
 - The Phase 1 class imbalance and limited hard-negative count constrain precision/recall interpretation; best thresholds are selected on the same rows and are in-sample.
 - Metrics, pair scores, ROC image, and protocol reproduced byte-for-byte on a repeated run; runtime measurements vary with machine load.
+
+## Phase 03 — Normalization & Randomized Rabin-Karp
+
+**Date**: 2026-10-31
+**Commit**: pending
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/hashing/Normalizer.java` | Toggleable code and text normalization |
+| `src/main/java/shuffleguard/hashing/NormalizationOptions.java` | Per-step normalization switches |
+| `src/main/java/shuffleguard/hashing/RandomizedRabinKarp.java` | Seeded prime/base selection, O(1) sliding update, O(n) k-gram hashing |
+| `src/main/java/shuffleguard/hashing/DoubleRabinKarp.java` | Independent double-hash mode |
+| `src/main/java/shuffleguard/hashing/TokenEncoder.java` | Injective field-symbol encoding for each comparison vocabulary |
+| `src/test/java/shuffleguard/hashing/RandomizedRabinKarpTest.java` | 10,000 rolling/direct checks and normalization/double-hash cases |
+| `src/main/java/shuffleguard/experiments/Phase03Hashing.java` | Collision and normalization-ablation experiment |
+| `docs/proofs/rolling_hash.md` | Polynomial root-bound derivation and rolling update |
+| `results/phase03_hashing/collision_experiment.csv` | Single/double empirical collisions vs bounds by k, modulus, corpus size |
+| `results/phase03_hashing/collision_vs_bound.png` | Collision rates and theoretical bounds |
+| `results/phase03_hashing/normalization_ablation.csv` | Baseline-style overlap with each normalization toggle on/off |
+| `results/phase03_hashing/verification.md` | Verification results and experiment scope |
+| `results/phase03_hashing/run_metadata.json` | Seed, settings, code hash, and timestamp |
+
+### One-line findings
+
+- All measured single-hash rates were at or below `k/p`, and all double-hash rates were at or below `(k/p)^2` across the tested settings; see `verification.md` and `collision_experiment.csv`.
+- Direct recomputation matched rolling updates on 10,000 seeded random windows; renamed identifiers normalized to identical token sequences and hashes.
+- Normalization ablations were measured on controlled code and text pairs; effects are recorded in `normalization_ablation.csv`.
+- `mvnw.cmd test` passed; the collision experiment uses distinct synthetic k-grams, three moduli, three k values, three corpus sizes, and fixed seeded base samples.
