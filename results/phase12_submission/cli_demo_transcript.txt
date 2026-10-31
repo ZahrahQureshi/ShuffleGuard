@@ -1,0 +1,15 @@
+Commands run:
+.\mvnw.cmd -q exec:java "-Dexec.mainClass=shuffleguard.Main" "-Dexec.args=ingest --db target\phase12_demo_recorded.sqlite --id writer --mode code --file sample_data\java\Writer.java"
+.\mvnw.cmd -q exec:java "-Dexec.mainClass=shuffleguard.Main" "-Dexec.args=check --db target\phase12_demo_recorded.sqlite --mode code --file sample_data\java\Writer_methods_reversed.java"
+
+Captured output (timings vary per run):
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+ingested writer; database documents=1
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+top-C=1 database-documents=1
+L1 11.594 ms; L2+L3 37.998 ms; candidates=1
+writer score=0.709199 shared=125

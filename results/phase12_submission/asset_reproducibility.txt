@@ -1,0 +1,11 @@
+Phase 12 paper-assets clean archive verification
+
+Source: clean Git archive of the committed Phase 12 source tree
+Command run from the archive (the `paper-assets` Makefile recipe):
+  .\mvnw.cmd -q compile exec:java "-Dexec.mainClass=shuffleguard.paper.PaperAssets" "-Dexec.classpathScope=runtime"
+
+Compared with the committed generated assets: generated_metrics.tex, all four LaTeX tables, and all 14 PNGs (19 generated files total) were byte-identical.
+
+The host does not have GNU Make on PATH, so the literal `make paper-assets` command could not be invoked. Its exact Maven/Java recipe above succeeded on the clean archive. No LaTeX engine (pdflatex/xelatex) is installed, so PDF compilation was not run.
+
+The SHA-256 manifest uses canonical committed Git-archive bytes for each result file (excluding checksums.txt itself), making its digests independent of Windows checkout line endings. It was verified against a clean archive.

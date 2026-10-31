@@ -1,0 +1,126 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{hyperref}
+\input{generated_metrics.tex}
+
+\title{ShuffleGuard: Evaluating Order-Free Block Matching for Plagiarism Detection}
+\author{Anonymous Authors}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Plagiarism can remain difficult to detect after code methods or text paragraphs are reordered, identifiers are renamed, or unrelated material is inserted. ShuffleGuard combines document fingerprints, content-defined blocks, order-free block matching, and exact sequence alignment on matched blocks. We evaluate its Java 17 implementation against four baselines on a generated held-out benchmark of \SGPairs{} pairs (\SGPositives{} positive and \SGNegatives{} negative). Across five hash seeds, the full pipeline has mean AUC \SGAUC{} (source-cluster bootstrap 95\% interval \SGAUCLow{}--\SGAUCHigh{}) and mean F1 \SGFone{} at a fixed threshold of 0.5. Paired AUC intervals overlap zero against every baseline, so this experiment does not establish that ShuffleGuard is superior. The benchmark's positive variants reuse four source documents and it contains only 26 negatives; results are a reproducible systems study, not an estimate of deployment accuracy.
+\end{abstract}
+
+\begin{IEEEkeywords}
+plagiarism detection, document fingerprinting, winnowing, content-defined chunking, bipartite matching, longest common subsequence
+\end{IEEEkeywords}
+
+\section{Introduction}
+Many similarity detectors compare documents in their original order. Moving paragraphs or methods can lower a sequence score even when much of the copied content remains. Identifier renaming and inserted material pose additional challenges. This paper presents ShuffleGuard, a Java 17 prototype that filters documents by shared fingerprints, partitions candidates into content-defined blocks, matches blocks without relying on document order, and verifies selected pairs with exact longest-common-subsequence (LCS) alignment.
+
+Our contribution is an implemented and measured pipeline, not a new universal plagiarism theorem. The paper reports the guarantee that the current winnowing parameters provide at the L1 threshold stage, while keeping candidate top-$C$ truncation, block formation, matching, and final scoring separate. We compare against plain LCS, a MOSS-style document fingerprint baseline, Greedy String Tiling (GST), and naive Rabin--Karp $k$-gram-set overlap. We also measure component ablations, parameter sensitivity, and a small black-box mutation experiment.
+
+\section{Related Work}
+Document fingerprinting reduces the cost of pairwise comparison by retaining selected hashes of local token windows. Winnowing gives a locality guarantee: a sufficiently long common substring contains a selected common fingerprint under shared preprocessing and parameters \cite{schleimer}. The MOSS family is a well-known software-similarity system; the detector here is explicitly a MOSS-style winnowing baseline, not a call to the MOSS service \cite{jplag}.
+
+Program plagiarism tools commonly normalize source tokens and detect matching substrings. JPlag describes a GST-based comparison procedure and evaluates transformed program submissions \cite{jplag}. Wise's running Karp--Rabin GST work addresses transposed segments by identifying non-overlapping matching tiles \cite{wise}. Our GST baseline follows the repository implementation and serves as a competitor; ShuffleGuard differs by explicitly building content-defined blocks and matching their fingerprint sets independent of order.
+
+Rolling hashes originate in randomized string matching, where a polynomial hash supports fast window updates and a collision analysis under random choices \cite{karp}. Exact token-to-ID assignment prevents distinct token spellings from being silently merged before hashing. For sequence verification, LCS has a quadratic dynamic-programming solution; Hirschberg recovers an LCS in linear auxiliary space \cite{hirschberg}. Local sequence alignment was introduced by Smith and Waterman for finding high-scoring local similarities \cite{smithwaterman}. For block alignment, maximum-cardinality bipartite matching can be computed by Hopcroft--Karp \cite{hopcroftkarp}, while maximum-weight assignment is classically solved by the Hungarian method \cite{kuhn}.
+
+\section{Problem and Threat Model}
+An input document is a token sequence. A copied query may shuffle source blocks, rename identifiers, insert unrelated tokens, delete tokens, or make light edits. The detector returns source coverage: matched content credited from the source divided by the source token count. This is an asymmetric score. The adaptive Phase 10 attacker observes only a scalar detector score and is limited by a token-change budget and a surface-token preservation floor. The preservation metric measures token overlap, not semantic equivalence.
+
+\section{Method}
+\subsection{Normalization and rolling hash}
+The code normalizer maps identifiers to a placeholder class while retaining keywords and operators, with comment, whitespace, and literal handling controlled by options. Text normalization lowercases and strips punctuation, with optional stopword removal. The production hash uses a seeded base over exact token IDs modulo a large prime; a second hash is available. This work's reported pipeline uses the persisted parameter choices recorded in the phase result metadata.
+
+\subsection{L1: document candidate filter}
+L1 computes rolling hashes for $k$-grams and applies winnowing over windows of width $w$. The rightmost minimum is selected on ties. Selected fingerprints are stored in an inverted index and candidates are thresholded by shared-fingerprint count. At $k=10,w=8$, any identical normalized run of at least $k+w-1=17$ tokens yields a shared fingerprint and passes $\tau_1=1$, before any top-$C$ cap. This statement assumes identical tokenization and hash settings. The cap is a later ranking step and can remove a qualifying candidate.
+
+\subsection{L2: content-defined blocks and order-free matching}
+The content-defined chunker cuts when the rolling hash of the last $m$ tokens satisfies $h\bmod q=0$, subject to minimum and maximum block sizes. The selected code settings use $m=3$, $q=64$, and an 8--64 token size range; text uses $m=5$, $q=32$, and the same size range. These values were selected using stability and granularity rather than Phase 11 benchmark scores. Each block is represented by a winnowed fingerprint set. An edge between blocks $a$ and $b$ receives containment weight $|F(a)\cap F(b)|/|F(a)|$ and is retained at the fixed $\tau_2=0.10$. The production matcher greedily takes descending-weight edges subject to one-to-one use. Hungarian matching is used as an ablation; Hopcroft--Karp is evaluated in Phase 6 as the unweighted reference.
+
+After matching, pairs ordered by their position in the source induce a permutation of matched query blocks. The report includes its Kendall--tau distance and the number of crossings. This summarizes the recovered block order; it does not infer source-level paragraph or method semantics.
+
+\subsection{L3: exact verification}
+For each selected block pair, ShuffleGuard computes an LCS using Hirschberg's linear-space reconstruction. It sums exact matched-token credit across selected pairs and divides by source length. A fingerprint-only coverage score is retained for ablation. L3 does not compute one global LCS over unmatched blocks, and its credit depends on the L2 matching.
+
+\section{Theory and Complexity}
+The L1 certificate follows directly from the winnowing guarantee for shared normalized token runs. It guarantees passage through the count threshold only; top-$C$, CDC boundaries, and selected L2 edges prevent an unconditional end-to-end recall theorem. Under an intact identical block of at least eight tokens, the L2 fingerprint sets share a nonempty edge with containment 1, and if the matcher selects that edge, L3 credits the exact common tokens. These assumptions are stated in the executable theorem and proof checks.
+
+For nonnegative edge weights, scanning every edge in descending order and accepting it only when both endpoints are free yields a maximal matching with weight at least half the optimum: each optimal edge is blocked by a selected edge, and at most two optimal edges can be charged to one selected edge. The repository includes a two-by-two tight example and seeded brute-force checks. This guarantee concerns total matching edge weight; it does not imply the best L3 document score. The random-base rolling-hash collision bound is at most $k/p$ per pair of distinct $k$-grams under injective token IDs and a uniformly selected nonzero base (\texttt{docs/proofs/rolling\_hash.md}).
+
+For a query of $n$ tokens, $d$ indexed documents, $P$ index postings, $R$ postings visited, $C$ candidates, $b_A,b_B$ blocks, and $E$ retained edges, indexed filtering costs $O(n+R+M\log M)$ before candidate verification. Dense L2 construction is $O(b_Ab_Bf)$ for maximum block fingerprint set size $f$; greedy matching is $O(E\log E)$. L3 time is quadratic in the matched block lengths and Hirschberg auxiliary space is linear in the shorter block length, excluding returned alignment storage. Common fingerprints can make $R=P$, so no worst-case sublinear query guarantee is claimed. The full table is in \texttt{docs/proofs/complexity.md}.
+
+\section{Experimental Method}
+\subsection{Corpus and split}
+The Phase 1 offline fallback contains checked-in Java sources and project text, not an external plagiarism corpus. It has \SGCodeDocuments{} code documents and \SGTextDocuments{} text documents, used to produce \SGPositives{} positive variants and \SGNegatives{} hard negatives. Positive variants reuse \SGCodePositiveSources{} code source documents and \SGTextPositiveSources{} text source; text has \SGTextNegativeQueries{} negative query. Negative pairs were filtered to have no contiguous common span above the saved \SGNegativeSpanBound{}-token bound. The benchmark is heavily reused and is not representative of general deployment data. The held-out role audit reconstructed index, positive-source, and negative-query roles from the saved Phase 1 manifest and statistics, verified disjointness, and did not rebuild from the later, changed working tree.
+
+\subsection{Baselines and metrics}
+We join Phase 2 raw scores by exact pair ID for plain LCS, MOSS-style winnowing, GST, and naive Rabin--Karp set overlap. ShuffleGuard is evaluated with its saved Phase 4--6 parameters, \SGSeedCount{} hash seeds, and no top-$C$ truncation in pairwise benchmark scoring. We report AUC and precision, recall, and F1 at the fixed $\SGThreshold{}$ threshold. Bootstrap intervals use source-document groups and \SGBootstrapReplicates{} replicates. Paired bootstrap differences compare ShuffleGuard and each baseline on the same resampled pairs and average the runs. Small numbers of independent source groups make these intervals coarse; in text they are degenerate.
+
+\section{Results}
+\subsection{Final comparison}
+Table~\ref{tab:main} reports the all-modality full benchmark and recipe strata. The overall ShuffleGuard AUC and F1 in the abstract are generated from the same raw-backed table. The all-pair AUC is \SGAUC{} (95\% interval \SGAUCLow{}--\SGAUCHigh{}); the baseline values and per-recipe comparisons are listed below.
+\begin{table*}[t]
+\centering\scriptsize
+\caption{Held-out pair scores at threshold \SGThreshold{}. ShuffleGuard row is the mean of \SGSeedCount{} seeded runs; source-cluster bootstrap intervals are reported in the companion CSV.}
+\label{tab:main}
+\input{tables/main_comparison.tex}
+\end{table*}
+
+The paired AUC difference intervals versus plain LCS, MOSS-style, GST, and naive RK all include zero. The bootstrap differences and effect sizes are summarized in Table~\ref{tab:significance}. Thus, although mean AUC is numerically higher than plain LCS, the experiment does not establish a statistically reliable advantage over any baseline. Recipe rows show that performance depends strongly on the transformation and benchmark construction.
+\begin{table*}[t]
+\centering\scriptsize
+\caption{Paired bootstrap comparison of ShuffleGuard with each baseline on the full held-out set. Positive $\Delta$ favors ShuffleGuard.}
+\label{tab:significance}
+\input{tables/significance.tex}
+\end{table*}
+
+\subsection{Ablations and sensitivity}
+The full L3 pipeline's overall AUC is \SGAUC{} and F1 is \SGFone{}. Replacing the CDC with fixed chunks, using Hungarian matching, removing L3, changing containment to Jaccard, or removing L1 changes AUC and F1 as shown in Table~\ref{tab:ablation}. No-normalization is a limited ablation: it bypasses Phase 3 on Phase 1 token arrays, which have already undergone tokenizer cleanup. Confidence intervals overlap zero for several ablation differences.
+\begin{table*}[t]
+\centering\scriptsize
+\caption{Overall held-out ablations, mean metrics across \SGSeedCount{} seeds.}
+\label{tab:ablation}
+\input{tables/ablation.tex}
+\end{table*}
+
+The parameter sweeps vary $k,w,\tau_1,\tau_2$, and maximum chunk size on a stratified sensitivity subset of \SGSensitivityPairs{} pairs: up to 100 positives per recipe and all \SGSensitivityNegatives{} negatives. Figure~\ref{fig:sensitivity} shows the $\tau_2$ sweep; the other plots and all per-pair scores are included in the artifact. These subset results are diagnostic and were not used to retune the full evaluation.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/sensitivity_tau2.png}
+\caption{Sensitivity to the L2 containment threshold on the Phase 11 subset; points are mean AUC across seeds and bars are one seed standard deviation.}
+\label{fig:sensitivity}
+\end{figure}
+
+\subsection{Adversary experiment}
+The black-box mutation study uses \SGAdversaryPositiveCount{} eligible positives and all \SGAdversaryNegativeCount{} negatives, an \SGAdversaryMaxBudget{} maximum budget, \SGAdversaryQueries{} score queries per detector and pair, and a \SGPreservationFloor{} token-preservation floor. At the maximum budget point, every detector's adaptive detection rate is zero on this selected sample; initial misses are included in detection-rate curves, and should not be interpreted as attack-caused evasions. The query subset is too small to support an adversarial robustness guarantee. Mutations are token-level and can break Java syntax or semantic behavior. Table~\ref{tab:adversary} shows detection and mean surface-token preservation at that budget.
+\begin{table}[t]
+\centering\scriptsize
+\caption{Phase 10 results at the maximum saved budget cap; all values generated from the saved evasion curve CSV.}
+\label{tab:adversary}
+\input{tables/adversary_80pct.tex}
+\end{table}
+
+\section{Limitations}
+The corpus is small and reuses source documents. Text evidence consists of one source and one negative query; confidence intervals cannot justify broad generalization. The Java implementation and examples do not establish coverage for other programming languages. Exact token matching, normalization, fingerprint overlap, and LCS do not detect paraphrase-level semantic plagiarism when surface tokens change substantially. Phase 10's surface-token preservation proxy does not establish semantic preservation, and token mutation may produce invalid programs. CDC synchronization is empirical rather than a worst-case guarantee. The L1 theorem concerns the threshold before top-$C$ truncation; caps can drop candidates. Phase 11's paired AUC intervals overlap zero against all four baselines, and sensitivity/ablation findings vary by recipe. The Phase 9 latency benchmark uses synthetic documents and should not be treated as a workload-independent service guarantee.
+
+\section{Conclusion}
+ShuffleGuard combines document-level fingerprint filtering, content-defined blocks, order-free weighted matching, and exact LCS verification. The implementation and artifact make each stage inspectable and reproducible. On this generated benchmark it achieves mean AUC \SGAUC{} and mean F1 \SGFone{}, but its paired comparison does not demonstrate superiority to the included baselines. Larger independent corpora, a stronger semantic-preservation protocol, and evaluation on external plagiarism data are needed before making deployment or adversarial-robustness claims.
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{10}
+\bibitem{schleimer} S. Schleimer, D. S. Wilkerson, and A. Aiken, ``Winnowing: Local Algorithms for Document Fingerprinting,'' in \emph{Proc. ACM SIGMOD}, 2003, pp. 76--85.
+\bibitem{jplag} L. Prechelt, G. Malpohl, and M. Philippsen, ``Finding Plagiarisms among a Set of Programs with JPlag,'' \emph{Journal of Universal Computer Science}, vol. 8, no. 11, pp. 1016--1038, 2002.
+\bibitem{wise} M. J. Wise, ``String Similarity via Greedy String Tiling and Running Karp--Rabin Matching,'' unpublished technical report, 1993; see also ``YAP3: Improved Detection of Similarities in Computer Program and Other Texts,'' in \emph{Proc. 6th Australian Computer Science Conference}, 1993.
+\bibitem{karp} R. M. Karp and M. O. Rabin, ``Efficient Randomized Pattern-Matching Algorithms,'' \emph{IBM Journal of Research and Development}, vol. 31, no. 2, pp. 249--260, 1987.
+\bibitem{hirschberg} D. S. Hirschberg, ``A Linear Space Algorithm for Computing Maximal Common Subsequences,'' \emph{Communications of the ACM}, vol. 18, no. 6, pp. 341--343, 1975.
+\bibitem{smithwaterman} T. F. Smith and M. S. Waterman, ``Identification of Common Molecular Subsequences,'' \emph{Journal of Molecular Biology}, vol. 147, no. 1, pp. 195--197, 1981.
+\bibitem{hopcroftkarp} J. E. Hopcroft and R. M. Karp, ``An $n^{5/2}$ Algorithm for Maximum Matchings in Bipartite Graphs,'' \emph{SIAM Journal on Computing}, vol. 2, no. 4, pp. 225--231, 1973.
+\bibitem{kuhn} H. W. Kuhn, ``The Hungarian Method for the Assignment Problem,'' \emph{Naval Research Logistics Quarterly}, vol. 2, nos. 1--2, pp. 83--97, 1955.
+\end{thebibliography}
+\end{document}

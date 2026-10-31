@@ -21,17 +21,20 @@ under that dictionary assumption.
 `src/test/java/shuffleguard/l1/WinnowerTest.java`, and
 `results/phase04_l1/verification.md`.
 
-## Claim 2 — Shuffle-only benchmark comparison
+## Claim 2 — Held-out benchmark comparison
 
-On the saved Phase 1 benchmark's `SHUFFLE_ONLY` rows, Phase 7's L3 pipeline
-scored AUC 1.000000 and in-sample best-threshold F1 1.000000, while plain LCS
-scored AUC 0.812356 and F1 0.991098. These values describe this generated
-benchmark only; they do not establish performance on external plagiarism data.
-The full benchmark has 4,000 positives and only 26 negatives, including one
-text negative, and its best F1 thresholds are selected in-sample.
+On the generated Phase 1 benchmark at a fixed 0.5 threshold, the mean of five
+ShuffleGuard runs had AUC 0.782273 (source-cluster bootstrap 95% CI
+0.669126--0.993712) and F1 0.667026. Its paired AUC-difference interval
+included zero against each of plain LCS, MOSS-style winnowing, GST, and naive
+Rabin--Karp. The results do not establish superiority over these baselines or
+generalization to external plagiarism data. The benchmark contains 4,000
+positive variants from four source documents and 26 negatives, including one
+text query.
 
-**Evidence:** `results/phase07_dp/pipeline_vs_baselines.csv` and
-`results/phase07_dp/verification.md`.
+**Evidence:** `results/phase11_eval/main_table.csv`,
+`results/phase11_eval/significance.csv`, and
+`results/phase11_eval/tuning_audit.md`.
 
 ## Claim 3 — Observed CDC re-synchronization in sampled edits
 
@@ -46,11 +49,23 @@ before EOF. They are empirical and do not imply a worst-case bound.
 `results/phase05_chunking/verification.md`, and
 `docs/proofs/boundary_resynchronization.md`.
 
-## Not claimed yet
+## Claim 4 — Limited adaptive-attack observation
 
-There is no supported end-to-end recall guarantee for all edits, no established
-adversarial budget bound for forcing the final score below threshold, and no
-latency claim for a large database. The Phase 8 adversary note proves only a
-narrow run-hitting statement and records why it does not transfer to the final
-score. Phase 10 must evaluate adaptive black-box evasion before robustness
-against such an adversary is claimed.
+In Phase 10's selected sample (10 eligible positives, all 26 negatives), the
+adaptive attack's detection rate at an 80% budget cap was 0/10 for each of the
+five detectors. This includes positives already below threshold before an
+attack and does not imply that every attack caused evasion. The mutation
+preservation metric counts surface-token overlap, not semantic preservation;
+no adversarial robustness guarantee is claimed.
+
+**Evidence:** `results/phase10_adversary/weaknesses_found.md`,
+`results/phase10_adversary/evasion_curves.csv`, and
+`results/phase10_adversary/run_metadata.json`.
+
+## Not claimed
+
+There is no unconditional end-to-end recall guarantee for all edits, no
+established lower bound on the budget needed to push the implemented final
+score below threshold, and no workload-independent latency guarantee. Phase 9
+uses a seeded synthetic corpus for its scaling benchmark. Phase 10's limited
+adaptive sample is not a robustness guarantee.

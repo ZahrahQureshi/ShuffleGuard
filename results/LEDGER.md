@@ -391,3 +391,29 @@ file listed here.  Do not invent figures.
 - Sensitivity tested 20 settings across five seeds on 1,226 pairs (up to 100 positive examples per recipe plus all 26 negatives). Each summary points to the per-pair score CSV. These are diagnostic subset results, not replacements for the full benchmark.
 - The positive set reuses four source documents (three code, one text); there is only one text negative query. Cluster bootstrap intervals reflect these groups but cannot support broad generalization claims. Some text intervals are degenerate. The benchmark has only 26 negatives, so precision and false-positive estimates are weak.
 - `recompute_check.json` recomputed all 210 main-table rows from raw pair scores with maximum absolute metric error 0.000000499; passed at tolerance 0.0000011. Baseline raw scores originate in Phase 2 and are joined by exact held-out pair ID.
+
+## Phase 12 — Paper and submission package
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `paper/main.tex` | IEEE conference paper draft with abstract, related work, three-level method, conditional theory, experiments, adversary results, limitations, and conclusion |
+| `paper/claim_audit.md` | Paper claim groups mapped to proof, implementation, and result sources |
+| `paper/generated_metrics.tex` | Generated macros for abstract and protocol values from saved Phase 1, 10, and 11 results |
+| `paper/tables/*.tex` | Generated final comparison, ablation, and Phase 10 budget tables |
+| `paper/figures/*.png` | Fourteen plots copied from experiment outputs under `results/` by the Java asset generator |
+| `src/main/java/shuffleguard/paper/PaperAssets.java` | Rebuilds generated metrics, tables, and figures from saved results |
+| `Makefile` | `paper-assets` target for the Java generator |
+| `docs/syllabus_mapping.md` | Course Units I–V mapped to implementation, proofs, and checks |
+| `README_reproduce.md` | Java 17 environment, exact phase commands, data provenance, and reproduction limits |
+| `slides_outline.md` | Ten-slide outline and two-minute real CLI demonstration script |
+| `results/phase12_submission/cli_demo_transcript.txt` | Captured real CLI ingest/check output for the reversed-method Writer example |
+| `results/phase12_submission/checksums.txt` | SHA-256 manifest of saved result files (manifest excludes itself) |
+
+### One-line findings
+
+- Phase 11 values are generated into paper macros/tables from raw-backed CSVs; the abstract uses the same overall row as `main_table.csv`. Paired AUC intervals overlap zero against all four baselines, and the draft makes no superiority claim.
+- The Java paper-assets generator ran twice on unchanged inputs and produced byte-identical output files. This Windows environment has no GNU Make or LaTeX executable, so `make paper-assets` and PDF compilation could not be invoked here; the exact Maven/Java asset-generator command succeeded.
+- The captured CLI demo ingested `sample_data/java/Writer.java`, checked `Writer_methods_reversed.java`, and returned a real score of 0.709199 with one candidate. Its captured call measured L1 11.594 ms and L2+L3 37.998 ms; timings vary across runs. A non-fatal SLF4J no-binding notice appeared.
+- `results/phase12_submission/asset_reproducibility.txt` records a fresh Git archive of the committed Phase 12 source tree: all 19 generated metrics/table/figure files matched byte-for-byte after regeneration. GNU Make and pdflatex/xelatex were unavailable; the exact Makefile Maven/Java recipe succeeded from the clean archive, but LaTeX-to-PDF compilation remains unverified. The SHA-256 manifest hashes canonical Git-archive bytes (excluding itself) and was verified from that archive.
