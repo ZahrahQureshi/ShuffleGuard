@@ -148,3 +148,31 @@ file listed here.  Do not invent figures.
 - The 5,000 planted-run property cases produced no counterexample; all 2,678 benchmark positives with a normalized shared run meeting the selected 17-token guarantee retained their true source.
 - Chosen settings were selected from index documents only (`k=10`, `w=8`, `tau1=1`, `top-C=DB size`); benchmark recall was 0.884 for code and 0.500 for text, with mean candidate fractions 0.332 and 0.250 respectively. Positive pairs without a 17-token shared run are outside the guarantee.
 - `mvnw.cmd test` passed; index payload-size estimates exclude JVM map/list object overhead.
+
+## Phase 05 — Content-Defined Chunking
+
+**Date**: 2026-10-31
+**Phase commit**: `0d84883` (`phase05: content-defined chunking`)
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/core/ContentDefinedChunker.java` | Seeded rolling-hash CDC with min/max bounds and optional Java class/member boundary hints |
+| `src/main/java/shuffleguard/core/BlockFingerprints.java` | Per-block winnowed fingerprint sets using the Phase 4 winnower |
+| `src/main/java/shuffleguard/experiments/Phase05Chunking.java` | Seeded insert/delete/shuffle stability sweep, baselines, charts, and verification report |
+| `src/test/java/shuffleguard/core/Phase05ChunkerTest.java` | CDC bounds/reconstruction, structural cuts, and block fingerprint tests |
+| `results/phase05_chunking/stability.csv` | Stability, granularity, and resynchronization measurements across CDC and split baselines |
+| `results/phase05_chunking/stability_vs_baselines.png` | Stability comparison chart |
+| `results/phase05_chunking/block_size_distribution.png` | Chosen CDC block-size distribution chart |
+| `results/phase05_chunking/chosen_chunk_params.json` | Selected parameters and measured tradeoff scores |
+| `results/phase05_chunking/block_fingerprint_counts.csv` | Per-document/per-block fingerprint counts |
+| `results/phase05_chunking/verification.md` | Trial coverage, exact block comparisons, mismatch counts, and resynchronization limitation |
+| `results/phase05_chunking/run_metadata.json` | Seed, input size, trial count, and source revision metadata |
+
+### One-line findings
+
+- Selected parameters were rolling window `m=5`, trigger `q=32`, minimum block size 8, and maximum 64 tokens for both modalities; mean block size was about 32.6 tokens.
+- Across the sampled trials, selected CDC outperformed fixed 32-token blocks for insertion, deletion, and shuffle stability, while line and paragraph splitting scored higher on this source corpus.
+- The claimed one-window block-boundary resynchronization is not supported: measured within-window insertion rates were 0.065 code and 0.000 text; exact non-overlap insertion mismatches were 36 code blocks and 3 text blocks.
+- The workspace had 40 unique corpus files, so 100 seeded perturbations sampled with replacement; this does not satisfy 100 unique documents. `mvnw.cmd test` passed all 53 tests.

@@ -1,0 +1,9 @@
+{
+  "selection_rule": "maximize 0.8 * mean(insertion, deletion, shuffle stability) + 0.2 * (1 - abs(mean_block_tokens - 32)/32), clipped to [0,1]",
+  "corpus_unique_documents": 40,
+  "perturbation_trials": 100,
+  "modalities": {
+    "code": {"mode":"content_defined","window_m":5,"trigger_q":32,"min_block_tokens":8,"max_block_tokens":64,"expected_run_hash_condition":"h mod q = 0","mean_block_tokens":32.574007,"insertion_stability":0.955701,"deletion_stability":0.958522,"shuffle_stability":0.837054,"tradeoff_score":0.930086},
+    "text": {"mode":"content_defined","window_m":5,"trigger_q":32,"min_block_tokens":8,"max_block_tokens":64,"expected_run_hash_condition":"h mod q = 0","mean_block_tokens":32.770115,"insertion_stability":0.957386,"deletion_stability":0.949495,"shuffle_stability":0.849242,"tradeoff_score":0.930153}
+  }
+}
