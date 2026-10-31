@@ -260,5 +260,13 @@ file listed here.  Do not invent figures.
 
 - `.\\mvnw.cmd test` passed all 65 tests, including 5,000 L1 shared-run cases, 1,000 Hirschberg cases, and 300 tiny matching graphs.
 - The recall theorem is conditional: shared 17-token runs pass the L1 count threshold before top-C, but selected caps 12/2 can prune by rank; an identical complete 8-token block creates an L2 edge but need not be selected by matching.
-- The random-base hash bound assumes injective field symbols, while production winnowing currently maps Java string hashes modulo the field range; the bound is therefore conditional and does not describe production encoding as-is.
+- The random-base hash bound assumes injective field symbols; the pre-Phase-9 follow-up replaced the lossy token hash with an exact dictionary and tested distinct IDs even for Java strings `Aa` and `BB` that share a `String.hashCode()` value.
 - No end-to-end adversary budget bound is claimed. Phase 10 must evaluate adaptive evasion.
+
+### Phase 8 follow-up before Phase 9
+
+- Clarified in `docs/claims.md`, `docs/proofs/main_theorem.md`, and `docs/proofs/winnowing_guarantee.md` that a shared 17-token run passes the L1 count threshold, while top-C is a separate later rank cap.
+- Added `DemoWindow` with configurable C; its default “C = database size” mode returns every qualifying document and custom C can be selected explicitly.
+- Replaced production token `String.hashCode()` encoding in `Winnower` and both CDC paths with an exact per-instance `TokenEncoder` dictionary. The hash collision bound applies while the vocabulary is below the modulus and the same encoder is used for indexed documents and queries.
+- Added a regression test using Java's colliding strings `Aa` and `BB`; their dictionary IDs remain distinct. The 24 affected JUnit tests passed (hashing, winnowing, chunking, and Phase 8 theory tests).
+- Updated `results/phase08_theory/proof_checks.json` to reflect the production dictionary check. A persistent Phase 9 index must persist the dictionary with its fingerprints.

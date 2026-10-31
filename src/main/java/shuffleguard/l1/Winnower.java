@@ -1,22 +1,26 @@
 package shuffleguard.l1;
 
 import shuffleguard.hashing.RandomizedRabinKarp;
+import shuffleguard.hashing.TokenEncoder;
 import java.util.*;
 
 public final class Winnower {
     private final int k,window;
     private final long modulus;
     private final RandomizedRabinKarp hasher;
+    private final TokenEncoder encoder;
     public Winnower(int k,int window,long modulus,long seed){
         if(k<1||window<1)throw new IllegalArgumentException("k and window must be positive");
-        this.k=k;this.window=window;this.modulus=modulus;this.hasher=new RandomizedRabinKarp(modulus,seed);
+        this.k=k;this.window=window;this.modulus=modulus;this.hasher=new RandomizedRabinKarp(modulus,seed);this.encoder=new TokenEncoder(modulus);
     }
     public int k(){return k;}
     public int window(){return window;}
+    public void registerTokenId(String token,int id){encoder.register(token,id);}
+    public Map<String,Integer> tokenIds(){return encoder.entries();}
 
     public List<Long> fingerprints(List<String> tokens){
         if(tokens.size()<k)return List.of();
-        int[] symbols=new int[tokens.size()];for(int i=0;i<tokens.size();i++)symbols[i]=Math.floorMod(tokens.get(i).hashCode(),(int)modulus-1)+1;
+        int[] symbols=new int[tokens.size()];for(int i=0;i<tokens.size();i++)symbols[i]=encoder.id(tokens.get(i));
         long[] hashes=hasher.hashAll(symbols,k);
         if(hashes.length==0)return List.of();
         List<Long> result=new ArrayList<>();ArrayDeque<Integer> min=new ArrayDeque<>();int lastSelected=-1;

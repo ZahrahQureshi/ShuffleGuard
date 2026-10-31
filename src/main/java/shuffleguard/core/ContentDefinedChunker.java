@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
 import shuffleguard.hashing.RandomizedRabinKarp;
+import shuffleguard.hashing.TokenEncoder;
 
 // Cuts are triggered by a local rolling-token hash; min/max keep blocks bounded.
 public class ContentDefinedChunker implements Chunker {
@@ -13,6 +14,7 @@ public class ContentDefinedChunker implements Chunker {
     private final int minBlockSize;
     private final int modulusTrigger;
     private final RandomizedRabinKarp hasher;
+    private final TokenEncoder encoder;
     private final boolean legacy;
     public enum Mode { CONTENT, STRUCTURE }
 
@@ -24,6 +26,7 @@ public class ContentDefinedChunker implements Chunker {
         this.minBlockSize = Math.max(1, windowSize);
         this.modulusTrigger = 16;
         this.hasher = new RandomizedRabinKarp(1_000_000_007L,42L);
+        this.encoder = new TokenEncoder(1_000_000_007L);
         this.legacy = true;
     }
 
@@ -33,10 +36,13 @@ public class ContentDefinedChunker implements Chunker {
             throw new IllegalArgumentException("invalid chunk parameters");
         this.windowSize=windowSize;this.minBlockSize=minBlockSize;this.maxBlockSize=maxBlockSize;
         this.modulusTrigger=modulusTrigger;this.hasher=new RandomizedRabinKarp(hashModulus,seed);this.legacy=false;
+        this.encoder=new TokenEncoder(hashModulus);
     }
 
     public int getWindowSize() { return windowSize; }
     public int windowSize() { return windowSize; }
+    public void registerTokenId(String token,int id){encoder.register(token,id);}
+    public java.util.Map<String,Integer> tokenIds(){return encoder.entries();}
 
     @Override
     public List<Block> chunk(Document doc) {
@@ -53,15 +59,13 @@ public class ContentDefinedChunker implements Chunker {
         List<Block> out = new ArrayList<>();
         int n = doc.size();
         if (n == 0) return out;
+        int[] symbols = symbols(doc.tokens());
+        long[] hashes = n < windowSize ? new long[0] : hasher.hashAll(symbols, windowSize);
         int start = 0;
         for (int i = 0; i < n; i++) {
-            long rolling = 0;
-            int windowStart = Math.max(0, i - windowSize + 1);
-            for (int j = windowStart; j <= i; j++)
-                rolling = rolling * 31 + doc.tokens().get(j).hashCode();
             int len = i - start + 1;
-            boolean boundary = i - windowStart + 1 == windowSize
-                    && (rolling & 15L) == 0L && len >= minBlockSize;
+            boolean boundary = i >= windowSize - 1 && len >= minBlockSize
+                    && hashes[i - windowSize + 1] % modulusTrigger == 0;
             if (boundary || i == n - 1) {
                 out.add(new Block(doc.id(), out.size(), start, i,
                         doc.tokens().subList(start, i + 1)));
@@ -126,7 +130,7 @@ public class ContentDefinedChunker implements Chunker {
     }
 
     private int[] symbols(List<String> tokens){
-        int[] out=new int[tokens.size()];for(int i=0;i<tokens.size();i++)out[i]=Math.floorMod(tokens.get(i).hashCode(),(int)hasher.modulus()-1)+1;return out;
+        int[] out=new int[tokens.size()];for(int i=0;i<tokens.size();i++)out[i]=encoder.id(tokens.get(i));return out;
     }
     private Block block(Document doc,int index,int start,int end){return new Block(doc.id(),index,start,end,doc.tokens().subList(start,end+1));}
 }

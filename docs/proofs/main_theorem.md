@@ -25,10 +25,11 @@ emitted) by the unchanged winnowing rule. The shared count is positive.
 **Assumptions and weakest step.** Tokens in the run must be identical after
 normalization, hash parameters must match, and the index must contain the
 source document. This proves survival of the threshold, not top-C ranking.
-The selected parameters actually set `top_c=12` (code) and `top_c=2` (text),
-so the source can be discarded if enough documents rank ahead of it. The
-Phase 4 verification text claiming C equals the database size is inconsistent
-with `chosen_params.json`; the theorem does not cover the capped query.
+Passing the L1 count threshold is separate from top-C ranking. The selected
+parameters actually set `top_c=12` (code) and `top_c=2` (text), so the source
+can be discarded if enough documents rank ahead of it. The Phase 4 evaluation
+used C equal to database size, while the saved selected parameter file has
+smaller values; that evaluation does not establish recall under those caps.
 
 ## Lemma 2: a shared complete block creates an L2 edge
 
@@ -71,12 +72,13 @@ tokens (equal inputs hash equally); a collision may add a spurious edge.
 | Statement | Status | Weakest assumption or counterexample |
 |---|---|---|
 | Shared 17-token run implies shared L1 fingerprint | Proven under identical normalized tokens and deterministic settings; 5,000 seeded cases pass | A normalizer mismatch or inconsistent parameters voids the premise |
-| Shared 17-token run survives the chosen L1 query | False without ranking assumption | `top_c` is 12/2, not DB size; a source ranked lower is dropped |
+| Shared 17-token run passes the L1 threshold | Proven before ranking | Top-C is a separate subsequent stage |
+| Shared 17-token run survives top-C | False without ranking assumption | `top_c` is 12/2 in saved settings; a source ranked lower is dropped |
 | Identical complete 8-token block creates L2 edge | Proven for implemented fingerprint sets and `tau2<=1`; executable check included | Requires same L2 parameters and a nonempty fingerprint set |
 | Any positive L2 edge is selected | False | A conflicting higher-weight edge can occupy one endpoint |
 | Every copied run yields positive L3 score | Not proven | Chunk boundaries or matching may prevent the exact pair from being selected |
 | L3 score is exact credit on selected pairs | Proven by code definition | It is not a global longest subsequence across unmatched blocks |
-| Hash collision rate is bounded by k/p in production | Conditional only | The rolling-hash proof requires injective field-symbol encoding; production Winnower maps `String.hashCode()` modulo `p-1`, which is not injective |
+| Hash collision probability is bounded by k/p | Proven under the Phase 3 assumptions | The same exact token dictionary must be used for indexed documents and queries, vocabulary size must be below the modulus, and base selection is modeled as uniform over nonzero field elements |
 
 The executable checks are summarized in
 `results/phase08_theory/proof_checks.json`; deterministic property tests live

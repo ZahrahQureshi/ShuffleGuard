@@ -40,10 +40,12 @@ windows of a sequence costs O(n+k), conventionally O(n) for k <= n.
 The proof assumes an injective token-to-field-symbol encoding. The hashing
 experiment uses `TokenEncoder.encodeTogether`, which assigns such symbols per
 comparison vocabulary. Production `Winnower` and `ContentDefinedChunker`
-currently encode each token as `floorMod(String.hashCode(), p-1)+1`; this
-mapping is not injective. Equal tokens still map consistently, preserving
-the shared-run property, but the stated random-base probability bound does
-not cover collisions introduced by this earlier lossy token encoding.
+now use a `TokenEncoder` dictionary that assigns each distinct token its own ID
+in `[1,p-1]`. For an index/query comparison, the same Winnower instance must
+encode both sides; its dictionary is retained as tokens are added. The bound
+applies while the vocabulary has fewer than p tokens. A dictionary must be
+persisted with any future on-disk fingerprint index so IDs stay consistent
+after restart.
 
 ## Experimental check
 

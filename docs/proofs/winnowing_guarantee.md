@@ -16,8 +16,9 @@ same selected position within the run. Winnowing emits the same fingerprint
 for both documents (or has already emitted it for that selected position).
 
 Thus the fingerprint sets intersect. With candidate threshold `tau1 <= 1`,
-the shared fingerprint gives the true document at least one shared count. The
-chosen Phase 4 configuration uses `tau1 = 1`. A hash collision can cause
+the shared fingerprint gives the true document at least one shared count, so
+it passes the L1 count threshold. Top-C ranking happens afterward and is a
+separate operation. The chosen Phase 4 configuration uses `tau1 = 1`. A hash collision can cause
 additional fingerprints or documents to match, creating extra candidates;
 it cannot invalidate the shared-run argument because the full window inside
 the shared run has identical hash values in both documents.

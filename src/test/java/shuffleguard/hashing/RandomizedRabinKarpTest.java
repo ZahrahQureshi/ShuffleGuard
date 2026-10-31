@@ -27,6 +27,14 @@ class RandomizedRabinKarpTest {
         assertArrayEquals(hash.hashAll(ids[0],3),hash.hashAll(ids[1],3));
     }
 
+    @Test void exactDictionaryAssignsDifferentIdsToDifferentTokens(){
+        TokenEncoder encoder=new TokenEncoder(1_000_003L);
+        assertEquals(encoder.id("Aa"),encoder.id("Aa"));
+        assertNotEquals(encoder.id("Aa"),encoder.id("BB"));
+        assertEquals("Aa".hashCode(),"BB".hashCode());
+        assertEquals(2,encoder.size());
+    }
+
     @Test void codeNormalizationPreservesKeywordsAndOperatorsAndCanKeepComments(){
         Normalizer n=new Normalizer();
         List<String> normalized=n.normalize("class Box { int count=1; // c\n count += 2; }",Tokenizer.Mode.CODE,NormalizationOptions.standard());

@@ -8,12 +8,14 @@ claim; no unrun latency or adversary result is asserted.
 
 For identical normalized tokenization and hash settings, any shared contiguous
 run of at least 17 tokens produces a shared L1 fingerprint at `k=10,w=8` and
-passes `tau1=1` before top-C truncation. This is a deterministic winnowing
-property, not an end-to-end recall guarantee. Current saved settings cap the
-candidate list at 12 code documents and 2 text documents, so ranking can still
-remove the source. The symbol encoding used by production rolling hash is
-lossy (`String.hashCode()` modulo a field range); the Phase 3 random-base
-collision bound applies only when the symbols are injective.
+passes the L1 count threshold `tau1=1`. This is the threshold-stage guarantee.
+Top-C ranking is a separate stage that can remove the source when its rank is
+below the cap. Current saved parameter examples cap the list at 12 code
+documents and 2 text documents; the demo defaults C to the database size and
+lets the user change it. Production token symbols are assigned by an exact
+dictionary; distinct tokens receive distinct IDs while the vocabulary is
+smaller than the modulus. The Phase 3 random-base collision bound applies
+under that dictionary assumption.
 
 **Evidence:** `docs/proofs/main_theorem.md`, `docs/proofs/winnowing_guarantee.md`,
 `src/test/java/shuffleguard/l1/WinnowerTest.java`, and

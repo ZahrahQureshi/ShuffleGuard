@@ -21,6 +21,13 @@ public record BlockMatchGraph(int leftSize, int rightSize, List<BlockMatchEdge> 
         if (threshold < 0 || threshold > 1) throw new IllegalArgumentException("threshold outside [0,1]");
         Map<Integer, Set<Long>> a = fingerprints.fingerprints(left);
         Map<Integer, Set<Long>> b = fingerprints.fingerprints(right);
+        return fromFingerprintSets(left,right,a,b,threshold);
+    }
+
+    public static BlockMatchGraph fromFingerprintSets(List<Block> left,List<Block> right,
+                                                       Map<Integer,Set<Long>> a,Map<Integer,Set<Long>> b,
+                                                       double threshold) {
+        if (threshold < 0 || threshold > 1) throw new IllegalArgumentException("threshold outside [0,1]");
         List<BlockMatchEdge> edges = new ArrayList<>();
         for (int i = 0; i < left.size(); i++) {
             Set<Long> af = a.get(left.get(i).index());

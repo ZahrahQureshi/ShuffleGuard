@@ -9,6 +9,13 @@
     "skipped": 0,
     "status": "PASS"
   },
+  "pre_phase09_follow_up": {
+    "command": ".\\mvnw.cmd -Dtest=RandomizedRabinKarpTest,WinnowerTest,ContentDefinedChunkerTest,Phase05ChunkerTest,Phase08TheoryTest test",
+    "tests": 24,
+    "failures": 0,
+    "errors": 0,
+    "status": "PASS"
+  },
   "checks": [
     {
       "statement": "A shared normalized run of length w+k-1 has a shared winnowing fingerprint.",
@@ -58,11 +65,11 @@
       "status": "PASS"
     },
     {
-      "statement": "The random-base collision probability bound applies to current production token hashing.",
-      "kind": "implementation assumption audit",
-      "test": "not established",
-      "status": "CONDITIONAL",
-      "limit": "The proof assumes injective field symbols; production Winnower uses String.hashCode modulo p-1. The theorem does not claim the bound for this encoding."
+      "statement": "Distinct production tokens receive distinct field IDs while the encoder vocabulary fits below the modulus.",
+      "kind": "unit test",
+      "test": "shuffleguard.hashing.RandomizedRabinKarpTest#exactDictionaryAssignsDifferentIdsToDifferentTokens",
+      "status": "PASS",
+      "limit": "The random-base probability statement still assumes the base is uniform over nonzero field elements; a fixed seed gives a reproducible draw."
     },
     {
       "statement": "An edit budget lower bound forces the final detector score below threshold.",
