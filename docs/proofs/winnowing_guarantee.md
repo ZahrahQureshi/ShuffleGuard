@@ -24,9 +24,12 @@ the shared run has identical hash values in both documents.
 
 The guarantee applies before top-C truncation. A top-C cap smaller than the
 database could discard the true document by rank, even when it has a shared
-fingerprint. Phase 4 sets C to the full database size, so this stage does not
-truncate candidates. The guarantee is conditional on a shared normalized run
-of the stated length; it does not promise recall when edits leave no such run.
+fingerprint. `results/phase04_l1/verification.md` describes an evaluation
+with C set to the database size, but the saved selected settings in
+`results/phase04_l1/chosen_params.json` now specify C=12 for code and C=2 for
+text. Thus the guarantee does not extend to the currently saved capped query
+configuration. It is conditional on a shared normalized run of the stated
+length and does not promise recall when edits leave no such run.
 
 ## Greedy choice and tie behavior
 

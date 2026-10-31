@@ -240,3 +240,25 @@ file listed here.  Do not invent figures.
 - At input length 2,048, tracked DP payload was 16,793,604 bytes for the reference and 16,392 bytes for Hirschberg; these figures exclude array headers, JVM overhead, and alignment output. Runtime and memory rows are in `space_time.csv`.
 - On `SHUFFLE_ONLY`, pipeline L3 reached AUC 1.000000 and F1 1.000000, above plain LCS at AUC 0.812356 and F1 0.991098. Across all pairs, pipeline L3 AUC was 0.811923, compared with 0.662726 for plain LCS and 0.816760 for the fingerprint fallback.
 - The benchmark contains 4,000 positives but only 26 negatives (one text); best F1 thresholds are in-sample. The selected CDC max block size is 64 tokens, so no banded LCS variant was added.
+
+## Phase 08 — Theory Write-up
+
+**Date**: 2026-10-31
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `docs/proofs/main_theorem.md` | Conditional shared-run, block-edge, and exact-credit results; assumptions, counterexamples, and limits |
+| `docs/proofs/complexity.md` | Query/index and L1/L2/L3 time and space bounds, including index scan costs |
+| `docs/proofs/adversary_bound.md` | Narrow run-hitting bound and idealized score arithmetic; no unsupported end-to-end evasion claim |
+| `docs/claims.md` | Replaced unsupported planned claims with three evidence-backed claims and explicit limitations |
+| `src/test/java/shuffleguard/theory/Phase08TheoryTest.java` | Executable edge, matching-conflict, top-C, and shared-run counterexamples |
+| `results/phase08_theory/proof_checks.json` | JUnit result and statement-by-statement proof/check status |
+
+### One-line findings
+
+- `.\\mvnw.cmd test` passed all 65 tests, including 5,000 L1 shared-run cases, 1,000 Hirschberg cases, and 300 tiny matching graphs.
+- The recall theorem is conditional: shared 17-token runs pass the L1 count threshold before top-C, but selected caps 12/2 can prune by rank; an identical complete 8-token block creates an L2 edge but need not be selected by matching.
+- The random-base hash bound assumes injective field symbols, while production winnowing currently maps Java string hashes modulo the field range; the bound is therefore conditional and does not describe production encoding as-is.
+- No end-to-end adversary budget bound is claimed. Phase 10 must evaluate adaptive evasion.

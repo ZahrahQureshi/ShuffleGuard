@@ -37,6 +37,14 @@ The implementation caches `r` for each k. After its first computation, each
 slide uses constant work. Hashing the initial window costs O(k); hashing all
 windows of a sequence costs O(n+k), conventionally O(n) for k <= n.
 
+The proof assumes an injective token-to-field-symbol encoding. The hashing
+experiment uses `TokenEncoder.encodeTogether`, which assigns such symbols per
+comparison vocabulary. Production `Winnower` and `ContentDefinedChunker`
+currently encode each token as `floorMod(String.hashCode(), p-1)+1`; this
+mapping is not injective. Equal tokens still map consistently, preserving
+the shared-run property, but the stated random-base probability bound does
+not cover collisions introduced by this earlier lossy token encoding.
+
 ## Experimental check
 
 `Phase03Hashing` samples distinct synthetic k-grams over an injectively encoded

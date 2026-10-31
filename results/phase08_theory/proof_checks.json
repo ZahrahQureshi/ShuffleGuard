@@ -1,0 +1,75 @@
+{
+  "phase": "08_theory",
+  "runtime": "Java 17 / JUnit 5",
+  "command": ".\\mvnw.cmd test",
+  "suite_result": {
+    "tests": 65,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "status": "PASS"
+  },
+  "checks": [
+    {
+      "statement": "A shared normalized run of length w+k-1 has a shared winnowing fingerprint.",
+      "kind": "property test",
+      "test": "shuffleguard.l1.WinnowerTest#plantedSharedRunsAlwaysShareFingerprint",
+      "trials": 5000,
+      "status": "PASS",
+      "limit": "Checks fingerprint existence; not candidate rank after top-C truncation."
+    },
+    {
+      "statement": "An identical complete block of length at least 8 creates a thresholded L2 edge and exact L3 credit when selected.",
+      "kind": "constructed case",
+      "test": "shuffleguard.theory.Phase08TheoryTest#aCompleteSharedBlockCreatesAnEdgeAndExactCredit",
+      "status": "PASS"
+    },
+    {
+      "statement": "A positive L2 edge need not be selected by greedy matching.",
+      "kind": "counterexample",
+      "test": "shuffleguard.theory.Phase08TheoryTest#aPositiveEdgeDoesNotMeanTheMatcherMustSelectThatEdge",
+      "status": "PASS"
+    },
+    {
+      "statement": "A qualifying source can be removed by top-C rank truncation.",
+      "kind": "counterexample",
+      "test": "shuffleguard.theory.Phase08TheoryTest#topCCanDiscardAQualifyingSourceByRank",
+      "status": "PASS"
+    },
+    {
+      "statement": "One inserted separator can destroy the only exact shared run of length 17.",
+      "kind": "counterexample to an unconditional run guarantee",
+      "test": "shuffleguard.theory.Phase08TheoryTest#oneInsertedSeparatorCanBreakTheSingleRunCertificate",
+      "status": "PASS",
+      "limit": "Does not assert that every L1 fingerprint disappears or that the final score falls below threshold."
+    },
+    {
+      "statement": "Hirschberg returns reference LCS lengths and valid alignments on seeded small pairs.",
+      "kind": "randomized property test",
+      "test": "shuffleguard.dp.LcsAlgorithmsTest",
+      "trials": 1000,
+      "status": "PASS"
+    },
+    {
+      "statement": "Greedy matching weight is at least half optimal and Hungarian agrees with brute force on tiny graphs.",
+      "kind": "randomized property test",
+      "test": "shuffleguard.matching.MatchingTest#randomizedTinyGraphsAgreeWithBruteForceAndGreedyBound",
+      "trials": 300,
+      "status": "PASS"
+    },
+    {
+      "statement": "The random-base collision probability bound applies to current production token hashing.",
+      "kind": "implementation assumption audit",
+      "test": "not established",
+      "status": "CONDITIONAL",
+      "limit": "The proof assumes injective field symbols; production Winnower uses String.hashCode modulo p-1. The theorem does not claim the bound for this encoding."
+    },
+    {
+      "statement": "An edit budget lower bound forces the final detector score below threshold.",
+      "kind": "adversary analysis",
+      "test": "none",
+      "status": "NOT PROVEN",
+      "limit": "Only a fixed-run hitting bound and an idealized score arithmetic statement are given; Phase 10 must test adaptive evasion."
+    }
+  ]
+}

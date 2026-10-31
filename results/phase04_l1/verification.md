@@ -2,7 +2,7 @@
 
 Property test: 5,000 random pairs with a planted run of at least `w+k-1` tokens were tested; see `WinnowerTest`. No counterexample was found.
 
-Chosen settings were selected using only index documents, minimizing off-diagonal candidate fraction across both index databases. Held-out benchmark pairs were used only after parameter selection to measure recall and candidate fraction. The index contains each positive source plus the index-side documents from negative pairs; each copy/query remains a query. `top_c` equals the database size so it does not truncate qualifying candidates.
+Settings were selected using only index documents, minimizing off-diagonal candidate fraction across both index databases. Held-out benchmark pairs were used only after parameter selection to measure recall and candidate fraction. The index contains each positive source plus the index-side documents from negative pairs; each copy/query remains a query. The recorded benchmark evaluation used `top_c` equal to the database size. However, the current `chosen_params.json` records deployment caps of 12 code documents and 2 text documents; those caps can truncate a qualifying source and are not covered by the recall figures below. The saved output is inconsistent about the chosen cap, so the reported recall is for the untruncated evaluation configuration.
 
 | Modality | k | w | tau1 | DB documents | Positive recall | Mean candidate fraction | Eligible long-run positives | Eligible retained |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
