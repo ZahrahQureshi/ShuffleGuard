@@ -1,0 +1,2 @@
+split_seed,benchmark_pairs,heldout_pairs,positives,negatives,source_of_roles,verified_no_leakage,current_corpus_rebuilt,all_pairs_passed
+42,4026,4026,4000,26,Phase 1 manifest + stats.json,true,false,true

@@ -1,0 +1,7 @@
+{
+  "main_table_rows_checked": 210,
+  "max_abs_metric_error": 4.984984984801599E-7,
+  "tolerance": 0.0000011,
+  "source": "results/phase11_eval/raw_scores.csv plus Phase 2 raw score files",
+  "passed": true
+}

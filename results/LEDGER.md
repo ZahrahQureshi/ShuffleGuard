@@ -362,3 +362,32 @@ file listed here.  Do not invent figures.
 - At the unchanged 0.5 threshold, before attacks, the selected sample detected 4/10 positives for Plain LCS, 4/10 for MOSS, 5/10 for Greedy Tiling, 4/10 for Rabin–Karp set overlap, and 3/10 for the pipeline. At static 80% budget cap, detection was 0/10 for all five; mean applied change was 57.6% and mean source-token preservation was 57.8%. Static attacks used one shared candidate per pair/budget across detectors.
 - With 32 score queries per detector/pair (including the initial score), adaptive detection at 80% budget was 0/10 for all detectors. Mean applied budget ranged from 3.4% (pipeline) to 20.3% (Plain LCS), and mean source-token preservation ranged from 62.5% to 77.1%. The seed-138 repeat on one code pair reached below threshold for all detectors that were initially above threshold; that single repeated pair does not establish generality.
 - The Phase 8 statement only concerns edits needed to hit each disjoint 17-token run. It is not an end-to-end threshold guarantee; reorder operations do not meet its assumptions. No violation of the narrow theorem is inferred. Text evidence remains weak because Phase 1 has one source and one negative text document. Mutation-level token overlap is not proof of semantic preservation, and the code mutations may not compile.
+
+## Phase 11 — Full evaluation and ablations
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/experiments/Phase11Evaluation.java` | Seeded held-out evaluation, ablations, cluster bootstrap, paired comparisons, error analysis, and parameter sensitivity |
+| `results/phase11_eval/main_table.csv` | Detector × modality × recipe AUC, fixed-threshold precision/recall/F1 and 95% bootstrap intervals; five individual full-pipeline runs plus mean-of-run metrics |
+| `results/phase11_eval/raw_scores.csv` | Pair scores for all four Phase 2 baselines and each of five pipeline seeds |
+| `results/phase11_eval/ablation_table.csv` | Full pipeline and six component ablations with paired metric differences and intervals |
+| `results/phase11_eval/ablation_raw_scores.csv` | Pair scores for every ablation and seed |
+| `results/phase11_eval/significance.csv` | Paired bootstrap differences and paired score effect size (Cohen's dz) versus each baseline |
+| `results/phase11_eval/error_cases.csv`, `error_analysis.md` | Up to 30 lowest-scoring false negatives and 30 highest-scoring false positives, categorized by injected recipe |
+| `results/phase11_eval/sensitivity.csv`, `sensitivity_raw_scores.csv` | Sensitivity values and underlying per-pair scores for k, w, τ1, τ2, and max chunk size |
+| `results/phase11_eval/sensitivity_*.png` | Five sensitivity charts; bars show ±1 standard deviation across five seeds |
+| `results/phase11_eval/heldout_split_audit.csv` | Phase 1 manifest role and no-leakage audit |
+| `results/phase11_eval/tuning_audit.md` | Config history, fixed threshold/parameters, source split limits, and sensitivity sample details |
+| `results/phase11_eval/recompute_check.json`, `run_metadata.json` | Raw-score recomputation result and exact seeds, parameters, split, timestamp, and git head |
+
+### One-line findings
+
+- `mvnw.cmd test` passed all 76 tests. The experiment evaluated all 4,026 Phase 1 pairs (4,000 positive, 26 negative), using five fixed hash seeds (3141–3145), a fixed 0.5 threshold, and 2,000 bootstrap replicates. Manifest role sets matched Phase 1's saved document counts and were disjoint; the current repository was not used to recreate the historical corpus split.
+- On all modalities combined, mean-of-five-run ShuffleGuard L3 metrics were AUC 0.782273, precision 0.999902, recall 0.500500, and F1 0.667026. Its AUC 95% cluster bootstrap interval was 0.669126–0.993712. Baseline AUCs: plain LCS 0.662726 (CI 0.444796–0.947600), MOSS-style 0.791279 (0.668676–1.000000), GST 0.815673 (0.717179–1.000000), and naive RK 0.785620 (0.647217–1.000000). Paired AUC difference intervals against every baseline include zero; superiority over those baselines is not established.
+- Mean-of-run recall is 0.500500 at threshold 0.5. Error analysis uses each pair's mean score across five seeds; that ensemble has 2,062/4,000 positive detections (recall 0.515500), 1,938 false negatives, and no false positives among 26 negatives. The 30 lowest-scoring false negatives are saved. Error categories use generator recipe labels, not manual semantic review.
+- Ablation AUCs on ALL: no normalization 0.807925, fixed chunks 0.784816, Hungarian matcher 0.780848, no L3 0.785821, Jaccard edges 0.786506, and no L1 0.730101, against full pipeline 0.782273. For several ablations the paired confidence interval spans zero; see the table. No-normalization means bypassing Phase 3 on already-tokenized Phase 1 inputs, not raw files.
+- Sensitivity tested 20 settings across five seeds on 1,226 pairs (up to 100 positive examples per recipe plus all 26 negatives). Each summary points to the per-pair score CSV. These are diagnostic subset results, not replacements for the full benchmark.
+- The positive set reuses four source documents (three code, one text); there is only one text negative query. Cluster bootstrap intervals reflect these groups but cannot support broad generalization claims. Some text intervals are degenerate. The benchmark has only 26 negatives, so precision and false-positive estimates are weak.
+- `recompute_check.json` recomputed all 210 main-table rows from raw pair scores with maximum absolute metric error 0.000000499; passed at tolerance 0.0000011. Baseline raw scores originate in Phase 2 and are joined by exact held-out pair ID.
