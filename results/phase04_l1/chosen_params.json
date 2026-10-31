@@ -1,0 +1,10 @@
+{
+  "selection_data": "index documents only; held-out query pairs were not used to choose parameters",
+  "selection_rule": "minimize mean off-diagonal candidate fraction over both index databases using index-only self-queries; tau1 fixed at 1 to preserve the guarantee; ties prefer smaller k+w",
+  "hash_modulus": 1000000007,
+  "hash_seed": 1000,
+  "modalities": {
+    "code": {"k":10,"w":8,"tau1":1,"top_c":12,"minimum_guaranteed_run_tokens":17,"index_only_selectivity_proxy":0.363636},
+    "text": {"k":10,"w":8,"tau1":1,"top_c":2,"minimum_guaranteed_run_tokens":17,"index_only_selectivity_proxy":0.000000}
+  }
+}

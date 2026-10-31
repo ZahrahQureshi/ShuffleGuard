@@ -125,7 +125,7 @@ file listed here.  Do not invent figures.
 ## Phase 04 — Level 1 Document Fingerprints & Candidate Filter
 
 **Date**: 2026-10-31
-**Commit**: pending
+**Phase commit**: `81877ff` (`phase04: implement L1 filter`)
 
 ### Saved files
 

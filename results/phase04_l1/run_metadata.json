@@ -1,0 +1,8 @@
+{
+  "git_hash": "81877ffd090d821f9958449fd5a74685c7237ee8",
+  "timestamp_utc": "2026-10-31T14:43:51.626377200Z",
+  "input": "results/phase01_corpus/pairs.jsonl",
+  "seed_config": "configs/seeds.properties",
+  "seed": 1000,
+  "modulus": 1000000007
+}
