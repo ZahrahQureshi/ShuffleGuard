@@ -7,7 +7,7 @@ import java.util.HashSet;
 import shuffleguard.hashing.RandomizedRabinKarp;
 
 // Cuts are triggered by a local rolling-token hash; min/max keep blocks bounded.
-public class ContentDefinedChunker {
+public class ContentDefinedChunker implements Chunker {
     final int windowSize;
     private final int maxBlockSize;
     private final int minBlockSize;
@@ -38,6 +38,7 @@ public class ContentDefinedChunker {
     public int getWindowSize() { return windowSize; }
     public int windowSize() { return windowSize; }
 
+    @Override
     public List<Block> chunk(Document doc) {
         return chunk(doc,Mode.CONTENT);
     }
