@@ -430,3 +430,5 @@ file listed here.  Do not invent figures.
 | `results/phase12_submission/asset_reproducibility.txt` | Clean archive regeneration and portable checksum verification record |
 | `scripts/run-phase.ps1` | Maps Makefile phase numbers to the correct Java phase runner; Phase 08 runs proof tests, 09b runs its demo workflow, and 12 builds paper assets |
 | `results/LEDGER.md` | This phase-by-phase artifact index |
+
+| `results/phase12_submission/final_review.md` | External-review claims/evidence table, weak claims, reproduction scope, integrity audit, and demo-readiness assessment |

@@ -21,5 +21,3 @@ abb2517 2026-10-31 phase00: setup
 ```
 
 The split is held out from the document index, but the corpus is small and positive variants reuse four original source documents (three code, one text). This report therefore does not claim independent-source generalization.
-
-The `no_normalization` ablation bypasses the Phase 3 normalizer on Phase 1 token arrays. Phase 1 loading had already tokenized the input and applied tokenizer cleanup, so this is not a raw-file/no-preprocessing comparison. Sensitivity runs use a stratified subset of up to 100 positive pairs per recipe plus all 26 negatives (1,226 pairs); main and ablation tables use all 4,026 pairs. Bootstrap intervals resample source-document groups to reduce pseudo-replication, but there are only four positive source documents, which is insufficient for broad generalization claims. Text intervals are degenerate because there is one positive source and one negative query document.

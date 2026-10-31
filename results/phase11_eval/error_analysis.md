@@ -2,7 +2,7 @@
 
 All cases use the held-out Phase 1 split and the mean ShuffleGuard score across seeds 3141;3142;3143;3144;3145 at the fixed threshold 0.5. `error_cases.csv` contains up to 30 lowest-scoring false negatives and up to 30 highest-scoring false positives; it contains all of a class when fewer than 30 exist.
 
-The mean-score ensemble detects 2062/4000 positives (recall 0.515500), leaving 1938 false negatives. It has 0 false positives among 26 negatives. This is distinct from the table's mean of per-seed recall (0.500500).
+The mean-score ensemble detects 2062/4000 positives (recall 0.515500), leaving 1938 false negatives. It has 0 false positives among 26 negatives. This is distinct from the mean of per-seed recall (0.500500).
 
 ## False-negative categories
 
