@@ -60,3 +60,33 @@ file listed here.  Do not invent figures.
 - The index, positive-source, and negative-query splits have no document ID leakage; every saved negative was checked and the maximum common contiguous token span observed was 8.
 - The first 20 injected pairs for each recipe were replayed from their saved seed and source tokens; copy tokens, permutations, and token-to-block annotations matched with zero sampled failures. Side-by-side token excerpts and per-recipe counts are in `sample_audit.md`.
 - `mvnw.cmd test` passed before generation; the PNG was produced using the standard Java image API, so the optional JFreeChart path was skipped.
+
+## Phase 02 — Baselines
+
+**Date**: 2026-10-31
+**Commit**: pending
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/baseline/Detector.java` | Common `score` and ranked `query` interface |
+| `src/main/java/shuffleguard/baseline/PlainLcsDetector.java` | Exact standard LCS DP, normalized by source token count |
+| `src/main/java/shuffleguard/baseline/MossStyleDetector.java` | Token 5-gram winnowing with window 4 |
+| `src/main/java/shuffleguard/baseline/GreedyStringTilingDetector.java` | Greedy String Tiling with minimum match length 8 |
+| `src/main/java/shuffleguard/baseline/RabinKarpSetDetector.java` | Set overlap over token 5-gram rolling hashes |
+| `src/main/java/shuffleguard/experiments/Phase02Baselines.java` | Benchmark scoring, metrics, ROC, runtime, and metadata writer |
+| `src/test/java/shuffleguard/baseline/BaselineDetectorTest.java` | Hand-made cases and 200 seeded LCS/brute-force comparisons |
+| `results/phase02_baselines/metrics.csv` | AUC and in-sample best-threshold precision, recall, F1 per detector/recipe |
+| `results/phase02_baselines/roc_baselines.png` | ROC curves for all four detectors |
+| `results/phase02_baselines/scores_*.csv` | Per-pair detector scores |
+| `results/phase02_baselines/runtime.csv` | Total and mean per-pair scoring time |
+| `results/phase02_baselines/protocol.md` | Metric definitions, evaluation scope, and limitations |
+| `results/phase02_baselines/run_metadata.json` | Input, parameters, code hash, and timestamp |
+
+### One-line findings
+
+- All four detectors pass identical/disjoint hand cases; LCS drops on a half-shuffled equal-length case, and its standard DP matched a brute-force subsequence enumerator on 200 seeded random pairs.
+- `mvnw.cmd test` passed; the Phase 1 benchmark was scored in full by all detectors.
+- The Phase 1 class imbalance and limited hard-negative count constrain precision/recall interpretation; best thresholds are selected on the same rows and are in-sample.
+- Metrics and pair scores are deterministic for the fixed Phase 1 data; runtime measurements vary with machine load.
