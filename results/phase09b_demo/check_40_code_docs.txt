@@ -1,0 +1,8 @@
+Real Check run: checked Writer_methods_reversed.java against 40 unique JDK 17 Java source files; Check call wall time 0.040 s (index build/ingest 0.429 s)
+L1 4.294 ms; L2+L3 34.678 ms; candidates 21
+  70.9%  Writer.java
+  39.2%  DESedeCipher.java
+  36.2%  DESCipher.java
+  35.6%  AESKeyWrap.java
+  31.6%  BlowfishParameters.java
+Database: results\phase09b_demo\demo_40_code.sqlite

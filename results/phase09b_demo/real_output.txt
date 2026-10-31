@@ -1,13 +1,17 @@
 ShuffleGuard Phase 9b sample run (production Java services)
 Pair output columns: Plain LCS | Fingerprint overlap | ShuffleGuard | matches | tau | crossings
-Alice paragraphs reordered: 81.0% | 94.5% | 75.2% | 17 | 12 | 12 | ShuffleGuard stage 106.242 ms
+Alice paragraphs reordered: 81.0% | 94.5% | 75.2% | 17 | 12 | 12 | ShuffleGuard stage 57.047 ms
   permutation=[0, 4, 1, 2, 3, 6, 5, 9, 10, 11, 12, 7, 8, 13, 14, 15, 16]
-OpenJDK Writer reordered and renamed: 92.3% | 98.7% | 93.3% | 18 | 4 | 4 | ShuffleGuard stage 44.225 ms
+OpenJDK Writer reordered and renamed: 92.3% | 98.7% | 93.3% | 18 | 4 | 4 | ShuffleGuard stage 29.940 ms
   permutation=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 13, 14, 15, 16]
-Check tab (alice_paragraphs_reordered.txt): Checked against 1 files in 0.07 s (database total 2)
+Alice paragraphs fully reversed: 32.8% | 93.3% | 68.0% | 15 | 91 | 91 | ShuffleGuard stage 13.873 ms
+  permutation=[16, 15, 13, 14, 12, 11, 8, 9, 10, 6, 0, 1, 2, 3, 4]
+OpenJDK Writer outer methods reversed: 62.8% | 93.7% | 70.9% | 17 | 65 | 65 | ShuffleGuard stage 8.756 ms
+  permutation=[0, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 6, 5, 4, 2, 1]
+Check tab (alice_paragraphs_reordered.txt): Checked against 1 files in 0.03 s (database total 2)
   alice_adventures_excerpt.txt: 75.2% (shared fingerprints=129)
-  Engine timings: L1 32.501 ms, L2+L3 27.305 ms
-Check tab (Writer_reordered_renamed.java): Checked against 1 files in 0.02 s (database total 2)
+  Engine timings: L1 16.283 ms, L2+L3 13.778 ms
+Check tab (Writer_reordered_renamed.java): Checked against 1 files in 0.01 s (database total 2)
   Writer.java: 93.3% (shared fingerprints=136)
-  Engine timings: L1 6.731 ms, L2+L3 8.648 ms
+  Engine timings: L1 3.666 ms, L2+L3 4.012 ms
 Database persisted at results\phase09b_demo\demo.sqlite
