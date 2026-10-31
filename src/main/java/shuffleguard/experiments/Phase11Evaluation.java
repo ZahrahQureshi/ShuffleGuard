@@ -77,7 +77,7 @@ public final class Phase11Evaluation {
         writeSensitivityRaw(sensitivityRaw,sensitivitySample,runSeeds);
         writeSensitivitySummary(sensitivityRaw,sensitivitySample,runSeeds);
         writeSensitivityPlots(sensitivityRaw,sensitivitySample,runSeeds);
-        writeErrors(heldout,fullMean,runSeeds);
+        writeErrors(heldout,fullMean,fullBySeed,runSeeds);
         writeRunMetadata(all.size(),heldout.size(),selected,runSeeds,splitSeed);
         writeTuningAudit();
         writeRecomputeCheck(mainScores,fullBySeed,heldout);
@@ -344,14 +344,14 @@ public final class Phase11Evaluation {
     }
     private static void writeSensitivityRaw(Map<String,List<Map<String,Double>>> raw,List<Pair> pairs,List<Long> seeds)throws IOException{
         try(BufferedWriter w=Files.newBufferedWriter(OUT.resolve("sensitivity_raw_scores.csv"),StandardCharsets.UTF_8)){
-            w.write("parameter,seed,pair_id,label,modality,recipe,score\n");for(var setting:raw.entrySet()){String[] p=setting.getKey().split("=",2);List<Map<String,Double>> runs=setting.getValue();
+            w.write("parameter,seed,pair_id,label,modality,recipe,score\n");for(var setting:raw.entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()){String[] p=setting.getKey().split("=",2);List<Map<String,Double>> runs=setting.getValue();
                 for(int i=0;i<runs.size();i++)for(Pair pair:pairs)w.write(String.join(",",p[0],Long.toString(seeds.get(i)),csv(pair.id()),Integer.toString(pair.label()),pair.modality(),pair.recipe(),fmt(runs.get(i).get(pair.id())))+"\n");}
         }
     }
     private static void writeSensitivitySummary(Map<String,List<Map<String,Double>>> raw,List<Pair> pairs,List<Long> seeds)throws IOException{
         try(BufferedWriter w=Files.newBufferedWriter(OUT.resolve("sensitivity.csv"),StandardCharsets.UTF_8)){
             w.write("parameter,value,modality,recipe,pairs,positives,negatives,mean_auc,sd_auc,min_auc,max_auc,mean_f1,seed_list,source_csv\n");
-            for(var e:raw.entrySet()){String[] key=e.getKey().split("=",2);double[] auc=new double[e.getValue().size()],f1=new double[auc.length];
+            for(var e:raw.entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()){String[] key=e.getKey().split("=",2);double[] auc=new double[e.getValue().size()],f1=new double[auc.length];
                 for(int i=0;i<auc.length;i++){Metric m=metric(pairs,e.getValue().get(i));auc[i]=m.auc();f1[i]=m.f1();}
                 double mean=Arrays.stream(auc).average().orElse(0),var=0;for(double x:auc)var+=(x-mean)*(x-mean);double sd=Math.sqrt(var/Math.max(1,auc.length-1));
                 List<Pair> rows=pairs;int pos=(int)rows.stream().filter(p->p.label()==1).count(),neg=rows.size()-pos;
@@ -376,11 +376,11 @@ public final class Phase11Evaluation {
         }
     }
 
-    private static void writeErrors(List<Pair> pairs,Map<String,Double> scores,List<Long> seeds)throws IOException{
+    private static void writeErrors(List<Pair> pairs,Map<String,Double> scores,Map<String,Map<String,Double>> pipelineRuns,List<Long> seeds)throws IOException{
         List<Pair> falseNegatives=pairs.stream().filter(p->p.label()==1&&scores.get(p.id())<THRESHOLD)
-                .sorted(Comparator.comparingDouble(p->scores.get(p.id()))).limit(30).toList();
+                .sorted(Comparator.comparingDouble((Pair p)->scores.get(p.id())).thenComparing(Pair::id)).limit(30).toList();
         List<Pair> falsePositives=pairs.stream().filter(p->p.label()==0&&scores.get(p.id())>=THRESHOLD)
-                .sorted(Comparator.comparingDouble((Pair p)->scores.get(p.id())).reversed()).limit(30).toList();
+                .sorted(Comparator.comparingDouble((Pair p)->scores.get(p.id())).reversed().thenComparing(Pair::id)).limit(30).toList();
         try(BufferedWriter w=Files.newBufferedWriter(OUT.resolve("error_cases.csv"),StandardCharsets.UTF_8)){
             w.write("case_type,rank,pair_id,modality,recipe,score,source_doc_id,query_doc_id,negative_longest_span,category,seed_list\n");
             int rank=0;for(Pair p:falseNegatives){rank++;w.write(String.join(",","false_negative",Integer.toString(rank),csv(p.id()),p.modality(),p.recipe(),fmt(scores.get(p.id())),csv(p.sourceId()),csv(p.queryId()),Integer.toString(p.negativeSpan()),csv(fnCategory(p.recipe())),csv(joinSeeds(seeds)))+"\n");}
@@ -389,8 +389,11 @@ public final class Phase11Evaluation {
         Map<String,Long> byRecipe=new TreeMap<>();for(Pair p:pairs)if(p.label()==1&&scores.get(p.id())<THRESHOLD)byRecipe.merge(p.recipe(),1L,Long::sum);
         Map<String,Long> byCategory=new TreeMap<>();for(Pair p:pairs)if(p.label()==1&&scores.get(p.id())<THRESHOLD)byCategory.merge(fnCategory(p.recipe()),1L,Long::sum);
         long fn=pairs.stream().filter(p->p.label()==1&&scores.get(p.id())<THRESHOLD).count(),fp=pairs.stream().filter(p->p.label()==0&&scores.get(p.id())>=THRESHOLD).count();
+        long positives=pairs.stream().filter(p->p.label()==1).count(),negatives=pairs.size()-positives;
+        long ensembleTp=positives-fn;
+        double runRecall=averageMetrics(pairs,new ArrayList<>(pipelineRuns.values())).recall();
         StringBuilder report=new StringBuilder("# Phase 11 error analysis\n\nAll cases use the held-out Phase 1 split and the mean ShuffleGuard score across seeds ").append(joinSeeds(seeds)).append(" at the fixed threshold 0.5. `error_cases.csv` contains up to 30 lowest-scoring false negatives and up to 30 highest-scoring false positives; it contains all of a class when fewer than 30 exist.\n\n");
-        report.append("False negatives: ").append(fn).append(" of ").append(pairs.stream().filter(p->p.label()==1).count()).append(". False positives: ").append(fp).append(" of ").append(pairs.stream().filter(p->p.label()==0).count()).append(".\n\n## False-negative categories\n\n| Category | Count |\n|---|---:|\n");
+        report.append("The mean-score ensemble detects ").append(ensembleTp).append('/').append(positives).append(" positives (recall ").append(fmt(ensembleTp/(double)positives)).append("), leaving ").append(fn).append(" false negatives. It has ").append(fp).append(" false positives among ").append(negatives).append(" negatives. This is distinct from the mean of per-seed recall (").append(fmt(runRecall)).append(").\n\n## False-negative categories\n\n| Category | Count |\n|---|---:|\n");
         for(var e:byCategory.entrySet())report.append("| ").append(e.getKey()).append(" | ").append(e.getValue()).append(" |\n");
         report.append("\nRecipe counts: `").append(byRecipe).append("`. Categories are based on the injected recipe and are diagnostic labels, not manual semantic judgments.\n\n## False-positive categories\n\n");
         Map<String,Long> fpCats=new TreeMap<>();for(Pair p:pairs)if(p.label()==0&&scores.get(p.id())>=THRESHOLD)fpCats.merge(p.negativeSpan()>0?"shared short boilerplate span":"aggregate block/fingerprint overlap",1L,Long::sum);
