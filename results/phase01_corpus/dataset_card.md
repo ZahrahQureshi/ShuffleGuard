@@ -2,11 +2,11 @@
 
 Generated from the checked-in Java source tree and project documentation as an offline fallback. PAN and public-domain corpus availability was checked; this run uses local material to keep generation reproducible without downloading or redistributing external corpora.
 
-Generator git hash: `abb25178ddb3f227a6e59432a408ad5aa2e625cc`. Seeds come from `configs/seeds.properties`; the run timestamp is in `run_metadata.json`.
+Generator git hash: `d7136c6708c610f72c15ec1c72b097e2aa07f916`. Seeds come from `configs/seeds.properties`; the run timestamp is in `run_metadata.json`.
 
 | Modality | Documents | Index | Positive sources | Negative queries | Positive pairs | Negative pairs | Token lengths (min / median / max) |
 |---|---:|---:|---:|---:|---:|---:|---|
-| code | 16 | 9 | 3 | 4 | 2000 | 25 | 21 / 257 / 3636 |
+| code | 16 | 9 | 3 | 4 | 2000 | 25 | 21 / 257 / 4460 |
 | text | 3 | 1 | 1 | 1 | 2000 | 1 | 348 / 349 / 391 |
 
 PAN corpus listings and Project Gutenberg were checked, but direct download failed because DNS/network access was unavailable in this run. The explicit offline fallback was therefore used: checked-in Java sources for code and checked-in project documentation for text. PAN's listed multi-gigabyte collection was not downloaded. These small collections are a generator smoke benchmark, not representative corpora.

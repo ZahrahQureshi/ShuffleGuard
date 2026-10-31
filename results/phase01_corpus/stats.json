@@ -1,10 +1,20 @@
 {
-  "git_hash": "abb25178ddb3f227a6e59432a408ad5aa2e625cc",
+  "git_hash": "d7136c6708c610f72c15ec1c72b097e2aa07f916",
   "pair_count": 4026,
   "modalities": {
-    "code": {"documents":16,"index":9,"positive_sources":3,"negative_queries":4,"positives":2000,"negatives":25,"no_leakage":true,"length_min":21,"length_median":257,"length_max":3636},
+    "code": {"documents":16,"index":9,"positive_sources":3,"negative_queries":4,"positives":2000,"negatives":25,"no_leakage":true,"length_min":21,"length_median":257,"length_max":4460},
     "text": {"documents":3,"index":1,"positive_sources":1,"negative_queries":1,"positives":2000,"negatives":1,"no_leakage":true,"length_min":348,"length_median":349,"length_max":391}
   },
-  "negative_max_common_contiguous_tokens": 8,
-  "negative_check": "pairs with a longer common contiguous token span were excluded"
+  "positive_counts_by_recipe": {
+    "SHUFFLE_ONLY": 668,
+    "RENAME_ONLY": 668,
+    "JUNK_ONLY": 666,
+    "EASY": 666,
+    "MEDIUM": 666,
+    "HARD": 666
+  },
+  "negative_pairs_checked": 26,
+  "negative_max_common_contiguous_tokens_bound": 8,
+  "negative_max_common_contiguous_tokens_observed": 8,
+  "negative_check": "every saved negative's longest common contiguous token span was computed before inclusion"
 }
