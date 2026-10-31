@@ -1,0 +1,10 @@
+{
+  "git_hash": "913db6e505b90946358f16b5c35f67afd754abfc",
+  "timestamp_utc": "2026-10-31T14:35:10.184545900Z",
+  "seed_config": "configs/seeds.properties",
+  "seed": 3003,
+  "base_samples_per_setting": 256,
+  "k_values": [3,5,8],
+  "moduli": [1009,10007,1000003],
+  "corpus_sizes": [100,500,2000]
+}

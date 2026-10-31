@@ -95,7 +95,7 @@ file listed here.  Do not invent figures.
 ## Phase 03 — Normalization & Randomized Rabin-Karp
 
 **Date**: 2026-10-31
-**Commit**: pending
+**Phase commit**: `913db6e` (`phase03: randomized hashing`)
 
 ### Saved files
 

@@ -1,0 +1,7 @@
+modality,toggle,overlap_enabled,overlap_disabled,delta_enabled_minus_disabled,k
+code,identifier_mapping,1.000000000,0.6470588235,0.3529411765,3
+code,comment_whitespace_stripping,1.000000000,0.5000000000,0.5000000000,3
+code,literal_collapse,1.000000000,0.8235294118,0.1764705882,3
+text,lowercase,0.5714285714,0.2857142857,0.2857142857,3
+text,punctuation_stripping,0.5714285714,0.2857142857,0.2857142857,3
+text,stopword_removal,0.5714285714,1.000000000,-0.4285714286,3
