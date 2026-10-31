@@ -1,0 +1,10 @@
+{
+  "git_hash": "dd047b724f6a4b713b63a3c2d3bf257f550415c6",
+  "timestamp_utc": "2026-10-31T14:29:36.180051Z",
+  "input": "results/phase01_corpus/pairs.jsonl",
+  "seeds": "configs/seeds.properties (Phase 1 pairs carry their seeds)",
+  "lcs": "exact token dynamic programming; one row of memory",
+  "gst_minimum_match": 8,
+  "kgram_size": 5,
+  "winnowing_window": 4
+}

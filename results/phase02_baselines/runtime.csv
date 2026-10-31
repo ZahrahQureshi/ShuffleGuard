@@ -1,0 +1,5 @@
+detector,pairs_scored,total_ms,mean_us_per_pair
+plain_lcs,4026,954.312800,237.037457
+moss_winnowing,4026,169.571400,42.119076
+greedy_string_tiling,4026,5979.602700,1485.246572
+rk_kgram_set,4026,120.362200,29.896225

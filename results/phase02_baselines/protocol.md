@@ -1,0 +1,5 @@
+# Phase 2 baseline run
+
+Scored all 4026 Phase 1 pairs. For each per-recipe row, positives are restricted to that recipe and all saved negatives are included. `ALL` pools the benchmark. Precision, recall, and F1 use the threshold selected to maximize F1 on the same evaluated rows; ties prefer the higher threshold. This is an in-sample best threshold and will overstate deployment performance. AUC uses pairwise ranking with half credit for ties.
+
+Plain LCS uses LCS(A,B)/|A|; greedy string tiling uses a minimum match length of 8 and scores matched A tokens over |A|. Winnowing uses token 5-grams and window 4; Rabin-Karp uses the set of token 5-gram hashes without winnowing. Fingerprint similarities and GST are A-containment scores. Runtime is a single-process elapsed time for scoring each pair and is hardware/load dependent. Phase 1 contains many more positives than negatives; see `stats.json`. Recipe rows use all available negatives, so the small negative set limits the precision/recall estimates. The scoring process is deterministic for a fixed Phase 1 manifest and seed-generated pair file.

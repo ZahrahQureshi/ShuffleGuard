@@ -64,7 +64,7 @@ file listed here.  Do not invent figures.
 ## Phase 02 — Baselines
 
 **Date**: 2026-10-31
-**Commit**: pending
+**Phase commit**: `dd047b7` (`phase02: implement baselines`)
 
 ### Saved files
 
@@ -83,10 +83,11 @@ file listed here.  Do not invent figures.
 | `results/phase02_baselines/runtime.csv` | Total and mean per-pair scoring time |
 | `results/phase02_baselines/protocol.md` | Metric definitions, evaluation scope, and limitations |
 | `results/phase02_baselines/run_metadata.json` | Input, parameters, code hash, and timestamp |
+| `results/phase02_baselines/reproducibility.md` | Hash-comparison check across repeated score/metric/ROC runs |
 
 ### One-line findings
 
 - All four detectors pass identical/disjoint hand cases; LCS drops on a half-shuffled equal-length case, and its standard DP matched a brute-force subsequence enumerator on 200 seeded random pairs.
 - `mvnw.cmd test` passed; the Phase 1 benchmark was scored in full by all detectors.
 - The Phase 1 class imbalance and limited hard-negative count constrain precision/recall interpretation; best thresholds are selected on the same rows and are in-sample.
-- Metrics and pair scores are deterministic for the fixed Phase 1 data; runtime measurements vary with machine load.
+- Metrics, pair scores, ROC image, and protocol reproduced byte-for-byte on a repeated run; runtime measurements vary with machine load.
