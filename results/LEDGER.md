@@ -8,7 +8,7 @@ file listed here.  Do not invent figures.
 ## Phase 00 — Formalization & Repo Setup
 
 **Date**: 2026-10-31
-**Commit**: *(updated after `git commit`)*
+**Commit**: `abb2517` (phase00: setup)
 
 ### Saved files
 
@@ -31,3 +31,32 @@ file listed here.  Do not invent figures.
 ---
 
 *(Future phases append below this line)*
+
+## Phase 01 — Corpus & Ground-Truth Generator
+
+**Date**: 2026-10-31
+**Commit**: pending
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/corpus/CorpusLoader.java` | Recursive UTF-8 loader filtered by file extension |
+| `src/main/java/shuffleguard/corpus/CorpusSplit.java` | Fixed-seed disjoint index, positive-source, and negative-query partitions |
+| `src/main/java/shuffleguard/inject/PlagiarismInjector.java` | Shuffle, identifier/content-word rename, junk, deletion, and edit operations |
+| `src/main/java/shuffleguard/experiments/Phase01Corpus.java` | Reproducible benchmark generator and audit output |
+| `results/phase01_corpus/dataset_card.md` | Corpus source, recipe, license, and scope notes |
+| `results/phase01_corpus/stats.json` | Pair counts, length summaries, split checks, negative-span bound |
+| `results/phase01_corpus/benchmark_manifest.csv` | Pair IDs, labels, recipe parameters, seeds, and ground truth |
+| `results/phase01_corpus/pairs.jsonl` | Tokenized source/copy pairs, true block permutation, token alignment |
+| `results/phase01_corpus/length_histogram.png` | Token length histogram rendered with Java ImageIO |
+| `results/phase01_corpus/sample_audit.md` | Twenty sample pairs per recipe with token excerpts and alignment checks |
+| `results/phase01_corpus/run_metadata.json` | Generator git hash, UTC timestamp, seed file, target size |
+
+### One-line findings
+
+- PAN and Project Gutenberg listings were reachable in search, but direct corpus download failed due to DNS/network resolution; the checked-in Java sources and Markdown docs were used as the explicit offline fallback.
+- `stats.json` records 2,000 generated positives per modality, while unique filtered negative counts are corpus-limited (25 code, 1 text); the benchmark is a generator smoke set, not a representative corpus.
+- The index, positive-source, and negative-query splits have no document ID leakage; negative pairs were filtered to a maximum common contiguous token span of 8.
+- Sampled token-to-source-block annotations and permutations passed shape and range checks; detailed excerpts are in `sample_audit.md`.
+- `mvnw.cmd test` passed before generation; the PNG was produced using the standard Java image API, so the optional JFreeChart path was skipped.
