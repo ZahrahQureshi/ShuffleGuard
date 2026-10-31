@@ -152,16 +152,19 @@ file listed here.  Do not invent figures.
 ## Phase 05 — Content-Defined Chunking
 
 **Date**: 2026-10-31
-**Phase commit**: `0d84883` (`phase05: content-defined chunking`)
+**Phase commits**: `0d84883` (`phase05: content-defined chunking`), `9352171` (`phase05: expand corpus and verify resync`), `6b26e86` (clarify chart labels), `954aaa7` (report resync coverage)
 
 ### Saved files
 
 | File | Description |
 |------|-------------|
 | `src/main/java/shuffleguard/core/ContentDefinedChunker.java` | Seeded rolling-hash CDC with min/max bounds and optional Java class/member boundary hints |
+| `src/main/java/shuffleguard/core/Chunker.java` and implementations | Pluggable CDC, fixed-size, line, and paragraph chunkers |
 | `src/main/java/shuffleguard/core/BlockFingerprints.java` | Per-block winnowed fingerprint sets using the Phase 4 winnower |
 | `src/main/java/shuffleguard/experiments/Phase05Chunking.java` | Seeded insert/delete/shuffle stability sweep, baselines, charts, and verification report |
 | `src/test/java/shuffleguard/core/Phase05ChunkerTest.java` | CDC bounds/reconstruction, structural cuts, and block fingerprint tests |
+| `corpus/phase05/` | 320 OpenJDK 17 Java source files with preserved headers, SHA-256 manifest, and Project Gutenberg public-domain excerpt |
+| `docs/claims.md`, `docs/proofs/boundary_resynchronization.md` | Empirical few-block observation, definition, and m-token predicate argument |
 | `results/phase05_chunking/stability.csv` | Stability, granularity, and resynchronization measurements across CDC and split baselines |
 | `results/phase05_chunking/stability_vs_baselines.png` | Stability comparison chart |
 | `results/phase05_chunking/block_size_distribution.png` | Chosen CDC block-size distribution chart |
@@ -172,7 +175,37 @@ file listed here.  Do not invent figures.
 
 ### One-line findings
 
-- Selected parameters were rolling window `m=5`, trigger `q=32`, minimum block size 8, and maximum 64 tokens for both modalities; mean block size was about 32.6 tokens.
-- Across the sampled trials, selected CDC outperformed fixed 32-token blocks for insertion, deletion, and shuffle stability, while line and paragraph splitting scored higher on this source corpus.
-- The claimed one-window block-boundary resynchronization is not supported: measured within-window insertion rates were 0.065 code and 0.000 text; exact non-overlap insertion mismatches were 36 code blocks and 3 text blocks.
-- The workspace had 40 unique corpus files, so 100 seeded perturbations sampled with replacement; this does not satisfy 100 unique documents. `mvnw.cmd test` passed all 53 tests.
+- The expanded corpus has 320 OpenJDK 17 source files and one public-domain text excerpt; 317 documents passed the 20-token eligibility filter (309 code and 8 text paragraph excerpts). The 100 seeded stability trials used 100 unique documents without replacement (92 code, 8 text).
+- Selected code parameters are `m=3, q=64, min=8, max=64`; text uses `m=5, q=32, min=8, max=64`. Among trials with observed non-terminal re-sync, insertion means were 1.461 blocks (76/92 code) and 1.400 (5/8 text); deletion means were 1.500 (78/92) and 1.333 (3/8). These are conditional sample means, not worst-case bounds.
+- The min-1/no-max property test passed 500 seeded insertions and 500 deletions for suffix cut-decision alignment after m tokens. This does not guarantee a physical hash-trigger boundary within m tokens.
+- In these trials, CDC beat fixed 32-token chunks on insertion, deletion, and shuffle stability; line and paragraph splitting scored higher. Details and failures are recorded in `verification.md` and `stability.csv`.
+- `mvnw.cmd test` passed all 58 tests after the Phase 5 and Phase 6 additions.
+
+## Phase 06 — Level 2 Bipartite Block Matching
+
+**Date**: 2026-10-31
+**Phase commit**: `9b652b4` (`phase06: implement block matching`)
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/matching/BlockMatchGraph.java` | Thresholded containment-weight graph from block fingerprint sets |
+| `src/main/java/shuffleguard/matching/GreedyMatcher.java` | Descending-weight greedy matching |
+| `src/main/java/shuffleguard/matching/HopcroftKarpMatcher.java` | Maximum-cardinality matching on thresholded edges |
+| `src/main/java/shuffleguard/matching/HungarianMatcher.java` | Maximum-weight reference with dummy unmatched assignments |
+| `src/main/java/shuffleguard/matching/BlockCoverage.java`, `ShuffleReport.java` | Containment-weighted source coverage, permutation, Kendall tau, crossings |
+| `src/main/java/shuffleguard/experiments/Phase06Matching.java` | Seeded Phase 1 benchmark AUC, quality, runtime, and shuffle-report experiment |
+| `src/test/java/shuffleguard/matching/MatchingTest.java` | 300 brute-force graph comparisons, greedy bound, HK cardinality, known permutation |
+| `docs/proofs/greedy_matching.md` | One-half greedy guarantee and tight example |
+| `results/phase06_matching/matcher_comparison.csv` | AUC, coverage, edge-weight/coverage gaps, and runtime by matcher/modality |
+| `results/phase06_matching/greedy_vs_optimal_gap.png` | Mean edge-weight gap to Hungarian reference |
+| `results/phase06_matching/shuffle_report_examples.json` | Actual matched block permutation and known-permutation property example |
+| `results/phase06_matching/verification.md` | Correctness evidence, protocol, metrics, and benchmark limitations |
+| `results/phase06_matching/run_metadata.json` | Input, seed, thresholds, sample size, source revision, and timestamp |
+
+### One-line findings
+
+- Greedy was within 0.008655 mean edge weight of Hungarian overall; Hopcroft-Karp's mean gap was 0.061295 because it maximizes cardinality, not weight. Overall sampled AUCs were 0.801952 (greedy/HK) and 0.802143 (Hungarian).
+- The Phase 1 benchmark has only 26 negatives (one text); the seeded evaluation scored 227 pairs (201 positives and all 26 negatives), so text AUC is only a diagnostic. Runtime is a single descriptive run.
+- All 300 seeded tiny-graph checks passed: Hungarian equaled brute force, greedy met the half-optimum bound, and Hopcroft-Karp matched Hungarian cardinality on unweighted graphs. The known four-block permutation recovered Kendall tau 3.

@@ -1,0 +1,11 @@
+{
+  "pair_id": "code_pos_552",
+  "recipe": "SHUFFLE_ONLY",
+  "true_injector_block_permutation": [8, 7, 3, 6, 1, 0, 4, 5, 2],
+  "matched_block_permutation": [1, 2, 0],
+  "matched_permutation_granularity": "selected CDC blocks; it may differ from the injector's original blocks",
+  "kendall_tau": 2,
+  "crossings": 2,
+  "matched_pairs": 3,
+  "known_permutation_property_example": {"true": [2,0,3,1], "recovered": [2, 0, 3, 1], "kendall_tau": 3}
+}

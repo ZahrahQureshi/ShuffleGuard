@@ -1,0 +1,10 @@
+{
+  "git_hash": "954aaa708d4c9681851b2e979eb6fe87d4979930",
+  "timestamp_utc": "2026-10-31T15:21:08.249991600Z",
+  "input": "results/phase01_corpus/pairs.jsonl",
+  "pairs_scored": 227,
+  "positive_sampling": "seeded reservoir sample of up to 100 per modality; all negatives included",
+  "tau2": 0.1,
+  "fingerprint_k": 5,
+  "fingerprint_window": 4
+}

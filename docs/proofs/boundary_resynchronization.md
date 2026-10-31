@@ -25,8 +25,10 @@ the next physical block boundary would be false for sparse hash triggers.
 
 In the seeded Phase 5 corpus sweep, an insertion or deletion was considered
 re-synchronized at the first non-terminal boundary whose token position
-matched after adjusting for the edit length. Selected CDC averaged 1.461 blocks
-from insertion to re-sync for code and 1.400 for text; deletion averaged 1.500
-and 1.333 blocks, respectively. These are means over the measured trials, not
-worst-case bounds. The corpus, trial selection, and full sweep are recorded in
+matched after adjusting for the edit length. Among trials with such a boundary,
+selected CDC averaged 1.461 blocks from insertion to re-sync for code (76 of 92
+trials) and 1.400 for text (5 of 8); deletion averaged 1.500 (78 of 92) and
+1.333 blocks (3 of 8), respectively. Other trials had no matching
+non-terminal boundary before EOF. These conditional means are not worst-case
+bounds. The corpus, trial selection, and full sweep are recorded in
 `results/phase05_chunking/verification.md` and `stability.csv`.

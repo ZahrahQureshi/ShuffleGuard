@@ -65,10 +65,12 @@ Do not report the 500 ms figure without also referencing the matching
 ## Phase 5 Observation — Boundary Re-synchronization
 
 **Working description**: boundaries re-sync within a few blocks after an edit.
-On the Phase 5 OpenJDK/public-domain sample, selected CDC averaged 1.461 blocks
-after insertion and 1.500 after deletion for code; the corresponding text
-means were 1.400 and 1.333 blocks. These are observed means, not worst-case
-guarantees. The measurement definition and limitations are in
+Among trials where a non-terminal matching boundary was observed, selected CDC
+averaged 1.461 blocks after insertion (76/92 trials) and 1.500 after deletion
+(78/92) for code; text means were 1.400 (5/8) and 1.333 (3/8), respectively.
+These are conditional sample means, not worst-case guarantees; other trials did
+not produce a matching non-terminal boundary before EOF. The measurement
+definition and limitations are in
 `docs/proofs/boundary_resynchronization.md`; trial-level aggregate data is in
 `results/phase05_chunking/stability.csv`.
 

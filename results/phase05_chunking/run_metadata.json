@@ -1,9 +1,9 @@
 {
-  "git_hash": "0d848831a9f16f8fe2b4d6de4ac2b0034c3f283a",
-  "timestamp_utc": "2026-10-31T14:52:39.825386700Z",
+  "git_hash": "954aaa708d4c9681851b2e979eb6fe87d4979930",
+  "timestamp_utc": "2026-10-31T15:21:04.320569800Z",
   "seed_config": "configs/seeds.properties",
   "seed": 3141,
-  "unique_documents": 40,
+  "unique_documents": 317,
   "trials": 100,
   "min_block_tokens": 8,
   "max_block_tokens": 64,
