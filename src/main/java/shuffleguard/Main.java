@@ -45,6 +45,7 @@ public class Main {
                     String mode=required(options,"mode");Path file=Path.of(required(options,"file"));
                     int c=Integer.parseInt(options.getOrDefault("top-c",Integer.toString(Math.max(1,index.documentCount()))));
                     SqliteShuffleGuard.CheckResult result=index.check(mode,Files.readString(file,StandardCharsets.UTF_8),c);
+                    System.out.println("top-C="+c+" database-documents="+index.documentCount());
                     System.out.printf(java.util.Locale.ROOT,"L1 %.3f ms; L2+L3 %.3f ms; candidates=%d%n",result.timings().l1Nanos()/1e6,result.timings().l2l3Nanos()/1e6,result.timings().candidates());
                     for(SqliteShuffleGuard.Match match:result.matches())System.out.printf(java.util.Locale.ROOT,"%s score=%.6f shared=%d%n",match.docId(),match.score(),match.sharedFingerprints());
                 }

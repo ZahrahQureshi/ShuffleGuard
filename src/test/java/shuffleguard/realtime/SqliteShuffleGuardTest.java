@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -39,6 +41,24 @@ class SqliteShuffleGuardTest {
             assertEquals(1,index.documentCount());
             assertFalse(index.delete("missing"));
         }
+    }
+
+    @Test void aSeparateCliProcessFindsTheSamePlantedCopyAfterRestart() throws Exception {
+        Path db=temp.resolve("process-restart.sqlite"),query=temp.resolve("query.txt");
+        String raw=String.join(" ",tokens("restart",70));Files.writeString(query,raw,StandardCharsets.UTF_8);
+        SqliteShuffleGuard.CheckResult before;
+        try(SqliteShuffleGuard index=new SqliteShuffleGuard(db)){
+            index.ingest("planted","source.txt","text",raw);
+            before=index.check("text",raw);
+            assertEquals(1.0,before.matches().get(0).score());
+        }
+        String java=Path.of(System.getProperty("java.home"),"bin","java.exe").toString();
+        Process process=new ProcessBuilder(java,"-cp",System.getProperty("java.class.path"),"shuffleguard.Main",
+                "check","--db",db.toString(),"--mode","text","--file",query.toString())
+                .redirectErrorStream(true).start();
+        String output=new String(process.getInputStream().readAllBytes(),StandardCharsets.UTF_8);
+        assertEquals(0,process.waitFor(),output);
+        assertTrue(output.contains("planted score=1.000000"),output);
     }
 
     @Test void concurrentChecksRemainSafeWhileDocumentsAreIngested() throws Exception {

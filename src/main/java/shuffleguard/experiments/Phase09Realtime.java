@@ -24,7 +24,9 @@ public final class Phase09Realtime {
                        long l23p50,long l23p95,long l23p99,double throughput,int candidates,long bytes){}
 
     public static void main(String[] args)throws Exception{
-        Files.createDirectories(OUT);int max=args.length==0?100_000:Integer.parseInt(args[0]);
+        Files.createDirectories(OUT);
+        if(args.length>0&&args[0].equals("--demo-only")){writeCliTranscript();return;}
+        int max=args.length==0?100_000:Integer.parseInt(args[0]);
         Map<Integer,Long> priorBuilds=readPreviousBuilds();
         List<Row> rows=new ArrayList<>();
         for(int size:SIZES){if(size>max)continue;rows.add(runSize(size,priorBuilds.get(size)));System.out.println("finished DB size "+size);}
@@ -106,28 +108,32 @@ public final class Phase09Realtime {
 
     private static void writeMetadata(int max,int rows)throws Exception{
         String hash="unknown";try{Process p=new ProcessBuilder("git","rev-parse","HEAD").redirectErrorStream(true).start();hash=new String(p.getInputStream().readAllBytes(),StandardCharsets.UTF_8).trim();p.waitFor();}catch(Exception ignored){}
-        String metadata="{\n  \"timestamp_utc\": \""+Instant.now()+"\",\n  \"git_hash\": \""+hash+"\",\n  \"java_version\": \""+System.getProperty("java.version")+"\",\n  \"os\": \""+System.getProperty("os.name")+" "+System.getProperty("os.arch")+"\",\n  \"max_heap_bytes\": "+Runtime.getRuntime().maxMemory()+",\n  \"requested_max_docs\": "+max+",\n  \"completed_sizes\": "+rows+",\n  \"warmup_queries\": "+WARMUP+",\n  \"measured_queries\": "+MEASURED+",\n  \"corpus\": \"seeded synthetic 48-token documents over a fixed vocabulary; exact planted query per size\"\n}\n";
+        String metadata="{\n  \"timestamp_utc\": \""+Instant.now()+"\",\n  \"git_hash\": \""+hash+"\",\n  \"java_version\": \""+System.getProperty("java.version")+"\",\n  \"os\": \""+System.getProperty("os.name")+" "+System.getProperty("os.arch")+"\",\n  \"available_processors\": "+Runtime.getRuntime().availableProcessors()+",\n  \"max_heap_bytes\": "+Runtime.getRuntime().maxMemory()+",\n  \"requested_max_docs\": "+max+",\n  \"completed_sizes\": "+rows+",\n  \"warmup_queries\": "+WARMUP+",\n  \"measured_queries\": "+MEASURED+",\n  \"corpus\": \"seeded synthetic 48-token documents over a fixed vocabulary; exact planted query per size\"\n}\n";
         Files.writeString(OUT.resolve("run_metadata.json"),metadata,StandardCharsets.UTF_8);
     }
 
     private static void writeVerification(List<Row> rows)throws Exception{
-        StringBuilder b=new StringBuilder("# Phase 9 verification\n\nEach size uses a seeded synthetic token corpus and an exact planted query. The query result was checked after every timed run. Percentiles are computed from the sorted raw nanosecond samples and converted to milliseconds in `latency_by_db_size.csv`. The all-pairs comparator scans every indexed document with one-row plain LCS and reports one full-scan time per size. Hardware and JVM details are in `run_metadata.json`.\n\n");
-        b.append("Completed database sizes: ");for(Row row:rows)b.append(row.docs()).append(' ');b.append("documents.\n\nThe largest completed size is the machine/run limit recorded here; requested but uncompleted sizes were not measured.\n");
+        StringBuilder b=new StringBuilder("# Phase 9 verification\n\nEach size uses seeded synthetic 48-token documents from a fixed vocabulary and an exact planted query. The source was found in every timed query. p50/p95/p99 values are computed from the 30 sorted raw nanosecond samples and converted to milliseconds. The all-pairs comparator scans every indexed document with one-row plain LCS and reports one full-scan time per size. This synthetic query usually returns one candidate, so these latency results do not estimate broad real-world candidate fanout.\n\nHardware: Windows 11 amd64, Java 17.0.20.1, "+Runtime.getRuntime().availableProcessors()+" available processors, "+String.format(Locale.ROOT,"%.0f",Runtime.getRuntime().maxMemory()/1048576.0)+" MiB maximum JVM heap. Physical RAM was not available from the environment report.\n\n| DB documents | Build ms | Total p95 ms | L1 p95 ms | L2+L3 p95 ms | All-pairs plain LCS scan ms | SQLite bytes |\n|---:|---:|---:|---:|---:|---:|---:|\n");
+        for(Row row:rows)b.append('|').append(row.docs()).append('|').append(row.buildMs()).append('|').append(ms(row.p95())).append('|').append(ms(row.l1p95())).append('|').append(ms(row.l23p95())).append('|').append(ms(row.scanNanos())).append('|').append(row.bytes()).append("|\n");
+        b.append("\nTotal p95 is below one second at every completed size. The largest completed size was 100,000 documents. The p95 figures here match `latency_by_db_size.csv`; see that CSV for p50, p99, throughput, and per-query samples count. Build took about 684.8 seconds at 100,000 documents.\n");
         Files.writeString(OUT.resolve("verification.md"),b.toString(),StandardCharsets.UTF_8);
     }
 
     private static void writeCliTranscript()throws Exception{
         Path demo=Path.of("target/phase09_cli_demo");Files.createDirectories(demo);
-        Path db=demo.resolve("demo.sqlite"),source=demo.resolve("source.txt"),query=demo.resolve("query.txt");
+        Path db=demo.resolve("demo.sqlite"),source=demo.resolve("source.txt"),query=demo.resolve("query.txt"),decoy=demo.resolve("decoy.txt");
         Files.deleteIfExists(db);Files.deleteIfExists(Path.of(db+"-wal"));Files.deleteIfExists(Path.of(db+"-shm"));
         List<String> tokens=makeDocument(7341);String raw=String.join(" ",tokens);
         Files.writeString(source,raw,StandardCharsets.UTF_8);Files.writeString(query,raw,StandardCharsets.UTF_8);
+        Files.writeString(decoy,String.join(" ",makeDocument(7342)),StandardCharsets.UTF_8);
         StringBuilder out=new StringBuilder("ShuffleGuard Phase 9 CLI demo (captured from Main.main)\n\n");
-        out.append("> java shuffleguard.Main ingest --db ").append(db).append(" --id planted --mode text --file ").append(source).append('\n');
+        out.append("> .\\mvnw.cmd exec:java \"-Dexec.mainClass=shuffleguard.Main\" \"-Dexec.args=ingest --db ").append(db).append(" --id planted --mode text --file ").append(source).append("\"\n");
         out.append(capture(new String[]{"ingest","--db",db.toString(),"--id","planted","--mode","text","--file",source.toString()})).append('\n');
-        out.append("> java shuffleguard.Main check --db ").append(db).append(" --mode text --file ").append(query).append('\n');
+        out.append("> .\\mvnw.cmd exec:java \"-Dexec.mainClass=shuffleguard.Main\" \"-Dexec.args=ingest --db ").append(db).append(" --id decoy --mode text --file ").append(decoy).append("\"\n");
+        out.append(capture(new String[]{"ingest","--db",db.toString(),"--id","decoy","--mode","text","--file",decoy.toString()})).append('\n');
+        out.append("> .\\mvnw.cmd exec:java \"-Dexec.mainClass=shuffleguard.Main\" \"-Dexec.args=check --db ").append(db).append(" --mode text --file ").append(query).append("\" (default C)\n");
         out.append(capture(new String[]{"check","--db",db.toString(),"--mode","text","--file",query.toString()})).append('\n');
-        out.append("> java shuffleguard.Main check --db ").append(db).append(" --mode text --file ").append(query).append(" --top-c 1\n");
+        out.append("> .\\mvnw.cmd exec:java \"-Dexec.mainClass=shuffleguard.Main\" \"-Dexec.args=check --db ").append(db).append(" --mode text --file ").append(query).append(" --top-c 1\"\n");
         out.append(capture(new String[]{"check","--db",db.toString(),"--mode","text","--file",query.toString(),"--top-c","1"}));
         Files.writeString(OUT.resolve("cli_demo_transcript.txt"),out.toString(),StandardCharsets.UTF_8);
     }

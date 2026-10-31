@@ -1,0 +1,14 @@
+ShuffleGuard Phase 9 CLI demo (captured from Main.main)
+
+> .\mvnw.cmd exec:java "-Dexec.mainClass=shuffleguard.Main" "-Dexec.args=ingest --db target\phase09_cli_demo\demo.sqlite --id planted --mode text --file target\phase09_cli_demo\source.txt"
+ingested planted; database documents=1
+> .\mvnw.cmd exec:java "-Dexec.mainClass=shuffleguard.Main" "-Dexec.args=ingest --db target\phase09_cli_demo\demo.sqlite --id decoy --mode text --file target\phase09_cli_demo\decoy.txt"
+ingested decoy; database documents=2
+> .\mvnw.cmd exec:java "-Dexec.mainClass=shuffleguard.Main" "-Dexec.args=check --db target\phase09_cli_demo\demo.sqlite --mode text --file target\phase09_cli_demo\query.txt" (default C)
+top-C=2 database-documents=2
+L1 9.235 ms; L2+L3 20.405 ms; candidates=1
+planted score=1.000000 shared=8
+> .\mvnw.cmd exec:java "-Dexec.mainClass=shuffleguard.Main" "-Dexec.args=check --db target\phase09_cli_demo\demo.sqlite --mode text --file target\phase09_cli_demo\query.txt --top-c 1"
+top-C=1 database-documents=2
+L1 0.317 ms; L2+L3 1.062 ms; candidates=1
+planted score=1.000000 shared=8

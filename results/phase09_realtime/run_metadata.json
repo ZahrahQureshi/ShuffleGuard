@@ -1,0 +1,13 @@
+{
+  "timestamp_utc": "2026-10-31T16:42:52.459041600Z",
+  "git_hash": "5d5f51939c175200e5d08a3c0ba4ad4eb1f87997",
+  "java_version": "17.0.20.1",
+  "os": "Windows 11 amd64",
+  "available_processors": 18,
+  "max_heap_bytes": 4160749568,
+  "requested_max_docs": 100000,
+  "completed_sizes": 4,
+  "warmup_queries": 5,
+  "measured_queries": 30,
+  "corpus": "seeded synthetic 48-token documents over a fixed vocabulary; exact planted query per size"
+}

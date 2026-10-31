@@ -270,3 +270,33 @@ file listed here.  Do not invent figures.
 - Replaced production token `String.hashCode()` encoding in `Winnower` and both CDC paths with an exact per-instance `TokenEncoder` dictionary. The hash collision bound applies while the vocabulary is below the modulus and the same encoder is used for indexed documents and queries.
 - Added a regression test using Java's colliding strings `Aa` and `BB`; their dictionary IDs remain distinct. The 24 affected JUnit tests passed (hashing, winnowing, chunking, and Phase 8 theory tests).
 - Updated `results/phase08_theory/proof_checks.json` to reflect the production dictionary check. A persistent Phase 9 index must persist the dictionary with its fingerprints.
+
+## Phase 09 — Persistent Index & Real-Time Engine
+
+**Date**: 2026-10-31
+**Implementation commit**: `5d5f519` (`phase09: add persistent realtime engine`)
+
+### Saved files
+
+| File | Description |
+|------|-------------|
+| `src/main/java/shuffleguard/realtime/SqliteShuffleGuard.java` | SQLite documents/postings, persistent exact token dictionaries, cached CDC blocks/fingerprints, ingest/check/delete/rebuild, L1 and L2/L3 timings |
+| `src/main/java/shuffleguard/Main.java` | Java CLI for ingest, check, delete, rebuild, and Swing demo launch; check defaults C to database size and accepts `--top-c` |
+| `src/main/java/shuffleguard/DemoWindow.java` | Swing L1 demo with full-database C default and configurable cap |
+| `src/main/java/shuffleguard/experiments/Phase09Realtime.java` | Seeded scale benchmark, exact p95 writer, chart, metadata, and CLI transcript capture |
+| `src/test/java/shuffleguard/realtime/SqliteShuffleGuardTest.java` | Restart in a separate CLI process, planted-copy detection, delete/rebuild, and read/ingest concurrency tests |
+| `results/phase09_realtime/latency_by_db_size.csv` | Total/L1/L2+L3 p50/p95/p99, throughput, candidate count, and all-pairs LCS scan time |
+| `results/phase09_realtime/latency_breakdown.png` | Latency breakdown chart |
+| `results/phase09_realtime/index_size.csv` | SQLite on-disk size and build time by database size |
+| `results/phase09_realtime/cli_demo_transcript.txt` | Ingest, default-C check, and custom-C CLI output |
+| `results/phase09_realtime/run_metadata.json` | UTC timestamp, implementation hash, Java, OS, available processors, max heap, and benchmark settings |
+| `results/phase09_realtime/verification.md` | Exact p95 values from the CSV, hardware, methodology, and benchmark limits |
+
+### One-line findings
+
+- `.\\mvnw.cmd test` passed all 70 tests. SQLite restart returned the same planted-copy score in a separate Java process; ingest/check, delete/rebuild, and concurrent reads during ingest passed.
+- The seeded 48-token synthetic workload completed at 1k, 5k, 20k, and 100k documents. Total p95 was respectively 1.737500 ms, 0.690800 ms, 0.900300 ms, and 0.167600 ms; the exact values are repeated in `verification.md` and `latency_by_db_size.csv`.
+- At 100k docs, p99 was 0.169900 ms, the one-query all-pairs plain-LCS scan took 839.199600 ms, database build took 684,798 ms, and the open SQLite index occupied 175,681,536 bytes.
+- The run used Windows 11 amd64, Java 17.0.20.1, 18 available processors, and a 3968 MiB maximum JVM heap. Physical RAM was unavailable from the environment report.
+- Each measured query was an exact planted document and returned one candidate. These latency results do not estimate real-world candidate fanout. The 100k size is the largest completed run, not a universal hardware limit.
+- The Java-only project instruction takes precedence over Phase 9's older Python API request; no Python API was added.

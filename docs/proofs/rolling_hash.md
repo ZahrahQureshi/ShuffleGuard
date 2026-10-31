@@ -43,9 +43,9 @@ comparison vocabulary. Production `Winnower` and `ContentDefinedChunker`
 now use a `TokenEncoder` dictionary that assigns each distinct token its own ID
 in `[1,p-1]`. For an index/query comparison, the same Winnower instance must
 encode both sides; its dictionary is retained as tokens are added. The bound
-applies while the vocabulary has fewer than p tokens. A dictionary must be
-persisted with any future on-disk fingerprint index so IDs stay consistent
-after restart.
+applies while the vocabulary has fewer than p tokens. Phase 9 persists each
+encoder dictionary with the SQLite index and restores those IDs before loading
+postings and cached block fingerprints after restart.
 
 ## Experimental check
 
