@@ -34,7 +34,8 @@ public final class CompareFilesService {
     private final MossStyleDetector moss=new MossStyleDetector(5,4);
 
     public record MatchSpan(int number,int firstStart,int firstEnd,int secondStart,int secondEnd) { }
-    public record Result(Path first,Path second,double plainLcs,double fingerprintOverlap,double shuffleGuard,
+    public record Result(Path first,Path second,String firstContent,String secondContent,
+                         double plainLcs,double fingerprintOverlap,double shuffleGuard,
                          ShuffleReport shuffleReport,long shuffleGuardNanos,List<MatchSpan> spans) {
         public Result { spans=List.copyOf(spans); }
     }
@@ -43,6 +44,18 @@ public final class CompareFilesService {
         Tokenizer.Mode mode=mode(first);
         if(mode!=mode(second))throw new IllegalArgumentException("Compare files of the same modality (text or Java code).");
         String rawA=Files.readString(first,StandardCharsets.UTF_8),rawB=Files.readString(second,StandardCharsets.UTF_8);
+        return compareContent(first,second,rawA,rawB,mode);
+    }
+
+    public Result compareText(String firstLabel,String rawA,String secondLabel,String rawB,Tokenizer.Mode mode){
+        return compareContent(Path.of(firstLabel),Path.of(secondLabel),rawA,rawB,mode);
+    }
+
+    public boolean hasFingerprints(String raw,Tokenizer.Mode mode){
+        return normalizer.normalize(raw,mode,NormalizationOptions.standard()).size()>=5;
+    }
+
+    private Result compareContent(Path first,Path second,String rawA,String rawB,Tokenizer.Mode mode){
         List<Normalizer.TokenSpan> spansA=normalizer.normalizeWithOffsets(rawA,mode,NormalizationOptions.standard());
         List<Normalizer.TokenSpan> spansB=normalizer.normalizeWithOffsets(rawB,mode,NormalizationOptions.standard());
         List<String> a=spansA.stream().map(Normalizer.TokenSpan::token).toList();
@@ -72,7 +85,7 @@ public final class CompareFilesService {
             }
         }
         long elapsed=System.nanoTime()-start;
-        return new Result(first,second,lcsScore,fingerprintScore,score.verifiedCoverage(),
+        return new Result(first,second,rawA,rawB,lcsScore,fingerprintScore,score.verifiedCoverage(),
                 ShuffleReport.from(matching),elapsed,highlights);
     }
 

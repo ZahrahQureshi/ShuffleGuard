@@ -11,8 +11,9 @@ run of at least 17 tokens produces a shared L1 fingerprint at `k=10,w=8` and
 passes the L1 count threshold `tau1=1`. This is the threshold-stage guarantee.
 Top-C ranking is a separate stage that can remove the source when its rank is
 below the cap. Current saved parameter examples cap the list at 12 code
-documents and 2 text documents; the demo defaults C to the database size and
-lets the user change it. Production token symbols are assigned by an exact
+documents and 2 text documents; the CLI defaults C to the database size and
+accepts `--top-c`. The Swing Check tab uses the database-size default and has
+no top-C control. Production token symbols are assigned by an exact
 dictionary; distinct tokens receive distinct IDs while the vocabulary is
 smaller than the modulus. The Phase 3 random-base collision bound applies
 under that dictionary assumption.
@@ -69,3 +70,14 @@ established lower bound on the budget needed to push the implemented final
 score below threshold, and no workload-independent latency guarantee. Phase 9
 uses a seeded synthetic corpus for its scaling benchmark. Phase 10's limited
 adaptive sample is not a robustness guarantee.
+
+## Interface scope
+
+The Swing application (`src/main/java/shuffleguard/ShuffleGuardApp.java`) has
+three tabs: **Compare Files**, **Check a New File**, and **Paste Text**. Paste
+Text compares two or more in-memory text/code entries with the same
+`CompareFilesService` scores as file comparison and opens the same matched-span
+detail view. The command-line interface (`src/main/java/shuffleguard/Main.java`)
+supports ingest, check, delete, and rebuild; pairwise baseline tables, colored
+matched-span views, and pasted-text entry are Swing-only features. Neither
+interface reads Word or PDF files directly.
